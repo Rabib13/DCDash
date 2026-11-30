@@ -1,0 +1,35 @@
+[
+  {
+    "id": "hayward-moratorium-extension-2026-12-01",
+    "city": "Hayward",
+    "date": "2026-12-01",
+    "body": "Hayward City Council",
+    "title": "Whether to extend the temporary moratorium on new data centers",
+    "how": "Agendas post the Friday before the meeting. Speak at the meeting or send a written comment.",
+    "agendaUrl": "https://hayward.legistar.com/Calendar.aspx",
+    "url": "https://hayward-ca.gov/business/for-developers/data-center-development-applications",
+    "publisher": "City of Hayward",
+    "quote": "On December 1, 2026, the City Council will meet to consider extending the temporary moratorium on data centers.",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "san-jose-data-center-standards-2026-12-08",
+    "city": "San Jose",
+    "date": "2026-12-08",
+    "body": "San José City Council",
+    "title": "City Council votes on data center standards",
+    "url": "https://sanjosespotlight.com/san-jose-planning-commission-recommends-data-center-standards/",
+    "publisher": "San José Spotlight",
+    "quote": "The City Council will make a decision on the commission's recommendations at the Dec. 8 council meeting.",
+    "checked": "2026-11-29",
+    "published": "2026-11-20",
+    "also": [
+      {
+        "publisher": "KQED",
+        "url": "https://www.kqed.org/news/12109309/san-jose-could-pause-data-center-approvals-until-new-rules-take-effect",
+        "published": "2026-11-12",
+        "quote": "are scheduled to be voted on by the council on Dec. 8."
+      }
+    ]
+  }
+]

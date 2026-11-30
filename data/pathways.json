@@ -8,13 +8,21 @@
     "url": "https://www.ibew332.org/apprenticeships",
     "quote": "you will be in high demand for employment if you are accepted",
     "paid": true,
-    "free": true,
-    "pay": "$40.96 an hour at the start, rising to $81.93, with full benefits",
+    "pay": "Wages start at $40.96 an hour in the first period",
     "cost": "No class fees. Books about $430 a year and tools about $500.",
     "length": "5 years",
     "who": "18 or older, high school diploma or GED, a year of algebra with a C or better, and a California driver's license. Then an aptitude test and an interview.",
-    "more": [{ "label": "Training center details", "url": "https://www.etasv.org/inside-commercial-wireman" }],
-    "checked": "2026-11-27"
+    "more": [
+      {
+        "label": "Training center details",
+        "url": "https://www.etasv.org/inside-commercial-wireman"
+      }
+    ],
+    "checked": "2026-11-29",
+    "fieldQuotes": {
+      "paid": "Apprentices learn cutting-edge skills in a brand new, state-of-the-art facility and get paid to do it.",
+      "pay": "your wages start at $40.96 per hour for the first period"
+    }
   },
   {
     "id": "etasv-residential",
@@ -25,11 +33,13 @@
     "url": "https://www.etasv.org/residential-wireman",
     "quote": "Apprenticeship training program will be three (3) years in duration.",
     "paid": true,
-    "free": true,
-    "cost": "No class fees. Books about $420 a year and tools about $500.",
+    "cost": "No class fees; apprentices buy books (about $420 a year) and tools (about $500)",
     "length": "3 years",
     "who": "18 or older, high school diploma or GED, and a California driver's license before referral. Then an aptitude test and an interview.",
-    "checked": "2026-11-27"
+    "checked": "2026-11-29",
+    "fieldQuotes": {
+      "cost": "Apprentices must purchase schools books and hand tools. There are no fees for apprentice classes. · Books: Approximately $420 per year · Tools: Approximately $500"
+    }
   },
   {
     "id": "jatc-595",
@@ -54,11 +64,13 @@
     "url": "https://www.sfelectricaltraining.org/",
     "quote": "Individual participants in the IBEW-NECA Program receive a training scholarship that covers all of the tuition.",
     "paid": true,
-    "free": true,
     "length": "5 years",
     "who": "Living in one of the 9 Bay Area counties, high school diploma plus a year of algebra, and an aptitude test and interview.",
     "status": "Not taking applications now; no date set for the next window.",
-    "checked": "2026-11-27"
+    "checked": "2026-11-29",
+    "fieldQuotes": {
+      "status": "The SFJATC is not currently accepting applications."
+    }
   },
   {
     "id": "ibew-302",
@@ -70,7 +82,11 @@
     "quote": "Learn while you earn through our no cost apprenticeship",
     "paid": true,
     "free": true,
-    "checked": "2026-11-27"
+    "checked": "2026-11-29",
+    "fieldQuotes": {
+      "free": "Learn while you earn through our no cost apprenticeship"
+    },
+    "note": "The page's application links date from 2021–2022, so details may be out of date."
   },
   {
     "id": "norcal-sc-jatc",
@@ -97,7 +113,11 @@
     "pay": "$30 or more an hour at the start, with medical, dental, vision and pension",
     "cost": "Tuition-free; books, lab materials and a laptop provided.",
     "who": "No construction experience needed. There's an entrance exam.",
-    "checked": "2026-11-27"
+    "checked": "2026-11-29",
+    "fieldQuotes": {
+      "free": "Our program is tuition free!",
+      "cost": "We provide all your books, lab materials and even a laptop."
+    }
   },
   {
     "id": "ua-342",
@@ -202,12 +222,25 @@
     "provider": "Per Scholas, San Francisco Bay campus",
     "kind": "training",
     "city": "Menlo Park",
-    "url": "https://perscholas.org/locations/san-francisco-bay/",
+    "url": "https://www.perscholas.org/courses/ai-enabled-it-support/?location=san-francisco-bay",
     "quote": "from cybersecurity and cloud to IT support, AI, and data centers.",
     "free": true,
-    "who": "Bay Area residents who meet income requirements, with basic computer skills, for 35 hours a week.",
+    "who": "Bay Area residents who meet income requirements; full time, 40 hours a week, for 12–16 weeks.",
     "status": "Next class starts Feb 22, 2027; apply by Feb 8, 2027.",
-    "checked": "2026-11-27"
+    "checked": "2026-11-29",
+    "format": "Hybrid · Remote",
+    "address": "1200 O'Brien Drive, Menlo Park, CA 94025",
+    "fieldQuotes": {
+      "status": "Next start February 22, 2027 · Apply by February 8, 2027",
+      "free": "We're able to provide no-tuition training through grant funding and do not ever ask for payment or income sharing from our graduates.",
+      "who": "open to anyone who meets the income requirements; The time commitment includes full-time (40 hours per week), Monday–Friday."
+    },
+    "more": [
+      {
+        "label": "Per Scholas San Francisco Bay campus",
+        "url": "https://www.perscholas.org/locations/san-francisco-bay/"
+      }
+    ]
   },
   {
     "id": "wpusa-top",
@@ -232,6 +265,136 @@
     "length": "5 weeks",
     "who": "Santa Clara County residents first.",
     "status": "No 2027 dates posted yet.",
-    "checked": "2026-11-27"
+    "checked": "2026-11-29",
+    "fieldQuotes": {
+      "free": "Our no-cost, 5-week Electrician Fundamentals Program"
+    }
+  },
+  {
+    "id": "aws-wblp",
+    "name": "Work-Based Learning Program (data center operations technician)",
+    "provider": "Amazon Web Services",
+    "kind": "company",
+    "city": "At AWS data centers (location varies by opening)",
+    "url": "https://amazon.jobs/content/en/teams/amazon-web-services/data-centers/work-based-learning-program",
+    "quote": "12-month paid training program",
+    "paid": true,
+    "noExperience": true,
+    "length": "12 months",
+    "who": "The page's \"No experience required\" section features a worker who came in with no technical knowledge",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "amazon-tech-apprenticeship-military",
+    "name": "Amazon Technical Apprenticeship (military community)",
+    "provider": "Amazon Web Services",
+    "kind": "veterans",
+    "city": "Location varies by opening",
+    "url": "https://www.amazon.jobs/content/en/teams/amazon-web-services/technical-apprenticeships",
+    "quote": "Military veterans and spouses bring an array of valuable skills to AWS, and it doesn’t need to include tech expertise.",
+    "paid": true,
+    "noExperience": true,
+    "length": "A 10 to 18 week paid training course, then up to 12 months of paid on-the-job training",
+    "who": "Veterans and military spouses",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "microsoft-mssa",
+    "name": "Microsoft Software & Systems Academy (MSSA)",
+    "provider": "Microsoft Military Affairs",
+    "kind": "veterans",
+    "city": "Live virtual classes",
+    "url": "https://military.microsoft.com/mssa",
+    "quote": "Service members bring deep experience from their military careers, that's highly transferable to careers in IT.",
+    "length": "17 weeks, full time",
+    "who": "Veterans, retirees, Guard and Reserve, and service members within six months of separation",
+    "status": "Applications for the April 5 to July 30, 2027 cohorts close November 30, 2026 at 5:00 PM Pacific",
+    "checked": "2026-11-29",
+    "fieldQuotes": {
+      "status": "Apply for MSSA and MSSA–Europe's April 5–July 30, 2027 cohorts through November 30, 2026 at 5:00 PM Pacific Time.",
+      "cost": "As of January 2021, Microsoft is fully funding MSSA program costs."
+    },
+    "cost": "Program costs paid by Microsoft",
+    "costTag": "Costs paid by Microsoft"
+  },
+  {
+    "id": "edd-etpl",
+    "name": "Eligible Training Provider List",
+    "provider": "California Employment Development Department",
+    "kind": "workforce",
+    "city": "Statewide, through local workforce boards",
+    "url": "https://edd.ca.gov/Jobs_and_Training/Eligible_Training_Provider_List.htm",
+    "quote": "The training providers on this list are funded through WIOA to help cover training costs.",
+    "who": "Adults and people who have lost their jobs",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "alameda-county-wdb",
+    "name": "Alameda County Workforce Development Board",
+    "provider": "Alameda County",
+    "kind": "workforce",
+    "city": "Hayward",
+    "url": "https://socialservices.alamedacountyca.gov/ex/about-us/Government-and-Community-Relations/divisions/workforce-development-board",
+    "quote": "ACWDB’s career services are delivered through community and education partners located throughout Alameda County.",
+    "who": "Adults, laid-off workers, and youth 16 to 24; training needs WIOA eligibility",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "sf-citybuild",
+    "name": "CityBuild Academy",
+    "provider": "San Francisco Office of Economic and Workforce Development, with City College of San Francisco",
+    "kind": "pre-apprenticeship",
+    "city": "San Francisco",
+    "url": "https://sf.gov/citybuild",
+    "quote": "CityBuild provides comprehensive pre-apprenticeship and construction administration training to San Francisco residents.",
+    "free": true,
+    "length": "12 to 18 weeks",
+    "who": "San Francisco residents 18 or older with a high school diploma or GED",
+    "more": [
+      {
+        "label": "City College's CityBuild Academy page",
+        "url": "https://ccsf.edu/academics/career-education/citybuild-academy"
+      }
+    ],
+    "checked": "2026-11-29",
+    "fieldQuotes": {
+      "free": "begin your new career in construction or construction administration with free hands-on training."
+    }
+  },
+  {
+    "id": "cypress-mandela",
+    "name": "Construction pre-apprenticeship",
+    "provider": "Cypress Mandela Training Center",
+    "kind": "pre-apprenticeship",
+    "city": "Oakland",
+    "url": "https://www.dir.ca.gov/databases/das/results_aigdetail.asp?varOccId=10715",
+    "quote": "CONSTRUCTION PREAPPRENTICE",
+    "length": "4 months",
+    "who": "The state registry lists no education prerequisites",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "rising-sun-mc3",
+    "name": "Multi-Craft Core Curriculum (MC3) pre-apprenticeship",
+    "provider": "Rising Sun Center for Opportunity",
+    "kind": "pre-apprenticeship",
+    "city": "Oakland",
+    "url": "https://www.dir.ca.gov/databases/das/results_aigdetail.asp?varOccId=11029",
+    "quote": "Multi-Craft Core Curriculum (Mc3)",
+    "length": "3 months",
+    "who": "The state registry lists no education prerequisites",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "sj-works",
+    "name": "San José Works",
+    "provider": "City of San José work2future",
+    "kind": "workforce",
+    "city": "San Jose",
+    "url": "https://www.sanjoseca.gov/your-government/departments-offices/office-of-the-city-manager/economic-development/san-jos-works",
+    "quote": "San José Works creates meaningful employment opportunities to guide young adults towards college and careers.",
+    "paid": true,
+    "who": "Young people 14 to 29; ages 14 to 18 with barriers to employment get paid work experience",
+    "checked": "2026-11-29"
   }
 ]

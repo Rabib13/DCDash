@@ -25,6 +25,8 @@ export type Fact = {
   /** Exact words from the source, when the value is a paraphrase or a number. */
   quote?: string;
   note?: string;
+  /** A package's line items, each quoted from the document with its dollar amount. */
+  items?: { label: string; amount: number; quote: string }[];
 };
 
 export type Site = {
@@ -34,7 +36,7 @@ export type Site = {
   /** Null until a source gives an address. The map then shows the city center, marked approximate. */
   location: { lat: number | null; lon: number | null; precision: "address" | "city" };
   stage: Stage;
-  /** Needs `ai_use`, or `capacity_mw` over 20. See scripts/check-data.mjs. */
+  /** Needs `ai_use`, or `capacity_mw` over 5 (MIN_MW). See scripts/check-data.mjs. */
   facts: Record<string, Fact>;
   documents?: SiteDocument[];
 };
@@ -69,7 +71,8 @@ export type Pathway = {
   id: string;
   name: string;
   provider: string;
-  kind: "apprenticeship" | "college" | "training";
+  /** "company" is run by an employer; "workforce" is a job center or workforce board that pays for training. */
+  kind: "apprenticeship" | "pre-apprenticeship" | "college" | "training" | "certificate" | "company" | "veterans" | "workforce";
   city: string;
   /** The program's own page. */
   url: string;
@@ -78,6 +81,17 @@ export type Pathway = {
   paid?: boolean;
   /** No tuition or class fees. */
   free?: boolean;
+  /** Set only when the program's own page says no experience is needed. */
+  noExperience?: boolean;
+  /** "Hybrid · Remote", "In person" and the like, as the page says. */
+  format?: string;
+  address?: string;
+  /** The page's own words behind a field, e.g. the date in `status` or the "Free" tag. See pathwayQuoteGaps. */
+  fieldQuotes?: { status?: string; free?: string; who?: string; paid?: string; pay?: string; cost?: string };
+  /** A short line for who pays when it isn't the learner, e.g. "Costs paid by Microsoft". */
+  costTag?: string;
+  /** A caution about the page itself, e.g. that its links are old. */
+  note?: string;
   pay?: string;
   cost?: string;
   length?: string;

@@ -157,8 +157,8 @@ describe("onMap", () => {
     const base = site("x", "Santa Clara");
     const { ai_use: _ai, ...noAi } = base.facts;
     expect(onMap(base)).toBe(true);
-    expect(onMap({ ...base, facts: { ...noAi, capacity_mw: { value: 21, sources: ["toms-2025-11"] } } as Site["facts"] })).toBe(true);
-    expect(onMap({ ...base, facts: { ...noAi, capacity_mw: { value: 20, sources: ["toms-2025-11"] } } as Site["facts"] })).toBe(false);
+    expect(onMap({ ...base, facts: { ...noAi, capacity_mw: { value: 6, sources: ["toms-2025-11"] } } as Site["facts"] })).toBe(true);
+    expect(onMap({ ...base, facts: { ...noAi, capacity_mw: { value: 5, sources: ["toms-2025-11"] } } as Site["facts"] })).toBe(false);
   });
 
   it("every site in the real data qualifies", async () => {

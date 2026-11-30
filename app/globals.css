@@ -191,3 +191,110 @@ section .muted { margin-top: 6px; }
 .benefits li, .local-benefits li { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; line-height: 1.4; }
 .benefits a, .local-benefits a { color: var(--op); }
 .benefits__site { align-self: flex-start; background: none; border: none; padding: 0; font: inherit; font-weight: 600; font-size: 15px; color: var(--op); cursor: pointer; text-align: left; text-decoration: underline; }
+
+/* Setup questions: a first-visit dialog over the map. */
+.setup-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(28, 28, 26, 0.45); display: grid; place-items: center; padding: 16px; overflow: auto; }
+.setup { width: min(760px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; }
+.setup h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+.setup__top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.setup__top .muted { margin: 0; }
+.setup__progress { display: flex; gap: 6px; width: 120px; }
+.setup__progress span { flex: 1; height: 5px; border-radius: 999px; background: var(--line); }
+.setup__progress span.on { background: var(--ink); }
+.setup__skip { margin-left: auto; border: none; background: none; color: var(--op); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0 4px; }
+.setup__field { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.setup__field > label, .setup__label { font-size: 14px; font-weight: 600; }
+.setup__field input, .setup__field select { font: inherit; font-size: 16px; min-height: 48px; border: 1px solid #cfcdc4; border-radius: 12px; padding: 0 14px; background: var(--surface); color: var(--ink); }
+.setup__options { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); background: var(--surface); }
+.setup__options button { width: 100%; text-align: left; border: none; background: none; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 8px; cursor: pointer; min-height: 44px; }
+.setup__options button:hover, .setup__options button:focus-visible { background: var(--tag-none-bg); }
+.setup__locate { align-self: flex-start; border: none; background: none; color: var(--op); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; min-height: 36px; padding: 0; }
+.setup__cares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.setup__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* Back and Next stay in view at the bottom of the dialog, even when a step scrolls. */
+.setup__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; position: sticky; bottom: -24px; margin-bottom: -24px; padding: 12px 0 24px; background: var(--surface); border-top: 1px solid var(--line); }
+.setup__status { margin: 0; font-size: 13.5px; line-height: 1.45; background: var(--tag-none-bg); color: var(--ink); border-radius: 10px; padding: 8px 10px; }
+.setup__foot .button { margin-top: 0; min-height: 48px; padding: 0 22px; font-size: 15px; border: none; cursor: pointer; }
+.setup__foot .button:disabled { opacity: 0.4; cursor: not-allowed; }
+.setup__foot .button--quiet { border: 1px solid var(--line); }
+.choice { border: 1px solid #cfcdc4; background: var(--surface); color: var(--ink); border-radius: 999px; padding: 0 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 44px; }
+.choice[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.choice--wide { border-radius: 14px; text-align: left; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; min-height: 64px; }
+.choice--wide[aria-pressed="true"] { background: var(--land); color: var(--ink); border: 2px solid var(--ink); }
+.choice__title { font-weight: 600; font-size: 15px; }
+.choice__hint { font-size: 12.5px; color: var(--ink-3); }
+@media (max-width: 640px) {
+  .setup { padding: 18px 16px; border-radius: 16px; }
+  .setup__foot { bottom: -18px; margin-bottom: -18px; padding-bottom: 18px; }
+  .setup h2 { font-size: 21px; }
+  .setup__cares, .setup__row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Coverage: full where we've researched the area, early elsewhere. */
+.coverage { margin: 0; font-size: 13px; line-height: 1.45; border-radius: 10px; padding: 8px 10px; }
+.coverage--full { background: var(--tag-conf-bg); color: var(--tag-conf); }
+.coverage--early { background: var(--tag-rep-bg); color: var(--tag-rep); }
+/* Some coverage: jobs or training here, but no data centers on our map within the visitor's distance. */
+.coverage--partial { background: var(--tag-none-bg); color: var(--ink); }
+.foryou__section h4 { margin: 6px 0 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.factlist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.factlist li { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; line-height: 1.4; }
+.factlist a, .regional a { color: var(--op); font-size: 12.5px; }
+.regional { display: flex; flex-direction: column; gap: 4px; background: var(--land); border-radius: 10px; padding: 8px 10px; }
+.regional p { margin: 0; }
+/* Ways in card: "Open now" lines, then route types that expand on tap. */
+.ways-open ul, .routes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.way-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13.5px; min-height: 44px; }
+.way-line a { color: var(--op); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.chip--date { display: inline-flex; align-items: center; height: 24px; min-height: 0; padding: 0 8px; border-radius: 999px; background: #fdecc8; color: #7a4b00; font-size: 12px; font-weight: 700; border: none; }
+.way-line__meta { font-size: 12.5px; color: var(--ink-3); }
+.route > button { width: 100%; min-height: 48px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label chevron" "meta chevron"; align-items: center; column-gap: 8px; text-align: left; background: var(--land); border: 1px solid transparent; border-radius: 12px; padding: 6px 12px; font: inherit; color: var(--ink); cursor: pointer; }
+.route > button:focus-visible { outline: 2px solid var(--op); outline-offset: 2px; }
+.route > button[aria-expanded="true"] { border-color: var(--ink); background: var(--surface); }
+.route__label { grid-area: label; font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.route__meta { grid-area: meta; font-size: 12.5px; color: var(--ink-3); overflow-wrap: anywhere; }
+.route__chevron { grid-area: chevron; font-size: 20px; font-weight: 600; color: var(--ink-2); }
+.route .pathways { padding: 8px 4px 4px; }
+.ways-see-all { min-height: 44px; }
+.way-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.regional__challenge { display: flex; flex-direction: column; gap: 4px; border-left: 3px solid #d4572a; padding-left: 8px; margin-top: 4px; }
+.regional__challenge p { margin: 0; }
+.rules .chip--date { align-self: flex-start; }
+.filed-jobs { display: flex; flex-direction: column; gap: 6px; background: var(--land); border-radius: 10px; padding: 8px 10px; }
+.filed-jobs p { margin: 0; font-weight: 600; }
+.filed-jobs a { color: var(--op); font-size: 12.5px; }
+.package { margin: 4px 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.package li { display: flex; flex-direction: column; }
+.foryou__gaps { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 12px; }
+.foryou__gaps strong { color: var(--ink-2); }
+
+/* The visitor's page: a panel on the left, so the map and its markers stay beside it. */
+.panel--left { left: 16px; right: auto; top: 68px; }
+.foryou__chips { gap: 6px; }
+.chip--static { cursor: default; background: var(--land); border-color: var(--land); }
+.chip--edit { color: var(--op); font-weight: 600; }
+.foryou__section { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.foryou__section h3 { margin: 0; font-size: 16px; }
+.foryou__section p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.foryou__section .button { align-self: flex-start; border: none; cursor: pointer; }
+.foryou__section .button--quiet { border: 1px solid var(--line); }
+.foryou__also { margin: 8px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink-3); }
+.panel__body > .button { align-self: flex-start; border: 1px solid var(--line); cursor: pointer; margin-top: 0; }
+.level { align-self: flex-start; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--tag-none-bg); color: var(--tag-none); }
+.level--trade, .level--entry { background: #e2f3e8; color: #0f5a33; }
+.level--student { background: #e8eefc; color: #1d3f9e; }
+.chip--quiet { color: var(--ink-3); font-weight: 500; }
+.nearlist, .votes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.nearlist li, .votes li { padding: 8px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
+.nearlist li:first-child, .votes li:first-child { border-top: none; }
+.nearlist button { align-self: flex-start; border: none; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--op); cursor: pointer; min-height: 32px; text-align: left; }
+.nearlist .status { font-size: 11px; padding: 2px 8px; }
+.votes a { color: var(--op); }
+@media (max-width: 640px) {
+  .panel--left { left: 8px; right: 8px; top: auto; }
+  .foryou { height: 55%; }
+  /* The top bar on a phone: smaller pieces, so every button fits the width and wraps instead of running off. */
+  .topbar { left: 8px; right: 8px; gap: 6px; }
+  .brand { height: 40px; font-size: 15px; padding: 0 10px; }
+  .topbar__link { height: 40px; padding: 0 12px; font-size: 14px; max-width: 100%; }
+}

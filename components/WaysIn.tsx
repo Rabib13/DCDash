@@ -3,11 +3,21 @@
 import { useState } from "react";
 import type { Pathway } from "@/lib/types";
 
-const KIND_LABEL: Record<Pathway["kind"], string> = { apprenticeship: "Apprenticeships", college: "College programs", training: "Free training" };
+const KIND_LABEL: Record<Pathway["kind"], string> = {
+  apprenticeship: "Apprenticeships",
+  "pre-apprenticeship": "Pre-apprenticeships",
+  college: "College programs",
+  training: "Free training",
+  certificate: "Certificates",
+  company: "Company programs",
+  veterans: "For veterans",
+  workforce: "Job centers",
+};
 
 /** Sourced ways into data center work near the Bay Area: paid apprenticeships, college programs and free training. */
-export default function WaysIn({ pathways }: { pathways: Pathway[] }) {
-  const [kind, setKind] = useState<Pathway["kind"] | "">("");
+export default function WaysIn({ pathways, initialKind = "" }: { pathways: Pathway[]; initialKind?: Pathway["kind"] | "" }) {
+  // "See all" on the visitor's page opens this tab on the route type they were shown first.
+  const [kind, setKind] = useState<Pathway["kind"] | "">(initialKind);
   const kinds = (Object.keys(KIND_LABEL) as Pathway["kind"][]).filter((k) => pathways.some((p) => p.kind === k));
   const list = pathways.filter((p) => !kind || p.kind === kind);
   return (

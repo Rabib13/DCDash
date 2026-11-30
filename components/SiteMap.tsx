@@ -13,6 +13,10 @@ import { buildoutSummary, waysInSummary } from "@/lib/buildout";
 import pathways from "@/data/pathways.json";
 import type { Pathway } from "@/lib/types";
 import BuildoutBanner from "./BuildoutBanner";
+import ForYou from "./ForYou";
+import Setup from "./Setup";
+import { clearProfile, loadProfile, markSkipped, saveProfile, shouldShowSetup, type Profile } from "@/lib/profile";
+import { circleAround, coverageFor } from "@/lib/places";
 import JobsPanel from "./JobsPanel";
 import SitePanel from "./SitePanel";
 
@@ -52,6 +56,13 @@ export default function SiteMap() {
   const [bannerCompact, setBannerCompact] = useState(false);
   // Zoomed out, job circles come forward; zoomed in, site markers stay on top so every site can be tapped.
   const [far, setFar] = useState(true);
+  // The visitor's answers (kept only in this browser), whether the setup is open, and whether their page shows.
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [mineOpen, setMineOpen] = useState(true);
+  // The deal view inside the visitor's page, kept here so closing a site opened from the deal goes back to it.
+  const [dealOpen, setDealOpen] = useState(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
   const hideBanner = (hidden: boolean) => {
     setBannerHidden(hidden);
     if (!hidden) setBannerCompact(false);
@@ -73,6 +84,8 @@ export default function SiteMap() {
       // ignore
     }
     setBannerHidden(hidden);
+    setProfile(loadProfile(localStorage));
+    setSetupOpen(shouldShowSetup(localStorage));
     // On a phone the full banner would cover the map, so it starts as one line with the key numbers.
     setBannerCompact(window.innerWidth <= 640);
   }, []);
@@ -156,6 +169,7 @@ export default function SiteMap() {
     const zoomLevel = () => setFar(m.getZoom() < FAR_ZOOM);
     m.on("zoomend", zoomLevel);
     m.on("load", zoomLevel);
+    m.on("load", () => setMapLoaded(true));
 
     return () => {
       m.remove();
@@ -167,6 +181,46 @@ export default function SiteMap() {
   useEffect(() => {
     markers.current.forEach((el, id) => el.classList.toggle("marker--selected", selected?.id === id));
   }, [selected]);
+
+  const showingMine = Boolean(profile?.place && mineOpen && !selected && !jobs && !setupOpen);
+
+  // The visitor's area: a ring at their distance.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapLoaded) return;
+    const place = profile?.place;
+    const data = place && typeof profile.radius === "number"
+      ? { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [circleAround(place.lat, place.lon, profile.radius)] } }
+      : { type: "FeatureCollection" as const, features: [] };
+    const src = m.getSource("home-area") as maplibregl.GeoJSONSource | undefined;
+    if (src) src.setData(data as GeoJSON.GeoJSON);
+    else {
+      m.addSource("home-area", { type: "geojson", data: data as GeoJSON.GeoJSON });
+      m.addLayer({ id: "home-area-fill", type: "fill", source: "home-area", paint: { "fill-color": "#2457d6", "fill-opacity": 0.05 } });
+      m.addLayer({ id: "home-area-line", type: "line", source: "home-area", paint: { "line-color": "#2457d6", "line-width": 2, "line-dasharray": [2, 2] } });
+    }
+  }, [profile, mapLoaded]);
+
+  // Whenever the visitor's page shows (first load, after answering, back from a site or the jobs), frame their area
+  // beside it, wherever in the US it is.
+  useEffect(() => {
+    const m = map.current;
+    const place = profile?.place;
+    if (!m || !mapLoaded || !showingMine || !place) return;
+    // The map starts held to the Bay Area, where our sites are; a visitor elsewhere needs to see their own town.
+    if (coverageFor(place).level !== "full") m.setMaxBounds(null);
+    const phone = window.innerWidth <= 640;
+    const sheet = document.querySelector(".foryou")?.getBoundingClientRect().height ?? window.innerHeight * 0.55;
+    const padding = phone ? { top: 110, bottom: sheet + 16, left: 24, right: 24 } : { top: 80, bottom: 60, left: 480, right: 60 };
+    if (typeof profile.radius === "number") {
+      const ring = circleAround(place.lat, place.lon, profile.radius);
+      const lons = ring.map((p) => p[0]);
+      const lats = ring.map((p) => p[1]);
+      m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding, duration: 0 });
+    } else {
+      m.jumpTo({ center: [place.lon, place.lat], zoom: 6.5, padding });
+    }
+  }, [profile, mapLoaded, showingMine]);
 
   // Circles follow the role and employer filters; the place filter only highlights.
   const filtered = useMemo(
@@ -279,7 +333,19 @@ export default function SiteMap() {
         >
           {localCount === null ? "Jobs" : `Jobs · ${localCount} open`}
         </button>
-        {bannerHidden && (
+        {/* Nothing until the saved answers are read, so "Make it about me" doesn't flash before the setup opens. */}
+        {!ready ? null : profile ? (
+          <button type="button" className="topbar__link" aria-pressed={mineOpen && !selected && !jobs} onClick={() => { setSelected(null); setJobs(null); setMineOpen(true); }}>
+            Your page
+          </button>
+        ) : (
+          !setupOpen && (
+            <button type="button" className="topbar__link topbar__link--quiet" onClick={() => setSetupOpen(true)}>
+              Make it about me
+            </button>
+          )
+        )}
+        {!profile && bannerHidden && (
           <button type="button" className="topbar__link topbar__link--quiet" onClick={() => hideBanner(false)}>
             What&apos;s in it for me?
           </button>
@@ -303,7 +369,44 @@ export default function SiteMap() {
           <span><i className="swatch swatch--planned" />Proposed</span>
         </div>
       )}
-      {bannerHidden === false && !selected && !jobs && !bannerCompact && (
+      {setupOpen && (
+        <Setup
+          initial={profile}
+          onCancel={() => setSetupOpen(false)}
+          onDone={(p) => {
+            saveProfile(p, localStorage);
+            setProfile(p);
+            setSetupOpen(false);
+            setMineOpen(true);
+            setDealOpen(false);
+            setSelected(null);
+            setJobs(null);
+          }}
+          onSkip={() => {
+            markSkipped(localStorage);
+            setSetupOpen(false);
+          }}
+        />
+      )}
+      {showingMine && profile && (
+        <ForYou
+          profile={profile}
+          snap={snap}
+          showDeal={dealOpen}
+          onShowDeal={setDealOpen}
+          onEdit={() => setSetupOpen(true)}
+          onForget={() => {
+            clearProfile(localStorage);
+            setProfile(null);
+            setDealOpen(false);
+            setSetupOpen(true);
+          }}
+          onOpenSite={(id, tab) => showSite(SITES.find((s) => s.id === id)!, tab ?? "overview")}
+          onOpenJobs={openJobs}
+          onClose={() => setMineOpen(false)}
+        />
+      )}
+      {!profile && !setupOpen && bannerHidden === false && !selected && !jobs && !bannerCompact && (
         <BuildoutBanner
           summary={summary}
           ways={ways}
@@ -313,7 +416,7 @@ export default function SiteMap() {
           onHide={() => hideBanner(true)}
         />
       )}
-      {bannerHidden === false && !selected && !jobs && bannerCompact && (
+      {!profile && !setupOpen && bannerHidden === false && !selected && !jobs && bannerCompact && (
         <button type="button" className="buildout-pill" onClick={() => setBannerCompact(false)}>
           {summary.open === null ? "What the AI buildout brings here" : `${summary.open} jobs open now`}
           {ways.apprenticeships > 0 && ` · ${ways.apprenticeships} paid apprenticeships`}

@@ -13,7 +13,7 @@ const j = (id: string, city: string | null, category: Job["category"] = "operati
   category,
 });
 
-const ALL: JobsView = { role: "", employer: "", city: "", near: "", tab: "" };
+const ALL: JobsView = { role: "", employer: "", city: "", near: "", tab: "", way: "" };
 
 describe("parseJobsView and viewQuery", () => {
   it("reads nothing when the jobs layer isn't open", () => {
@@ -32,6 +32,13 @@ describe("parseJobsView and viewQuery", () => {
     expect(parseJobsView("?jobs=1&tab=community")).toEqual({ ...ALL, tab: "community" });
     expect(parseJobsView("?jobs=1&tab=nonsense")).toEqual(ALL);
     expect(parseJobsView("?jobs=1&city=San+Jose")).toEqual({ ...ALL, city: "San Jose" });
+  });
+
+  it("reads which kind of way in to show, for 'See all' from the visitor's page, and round-trips it", () => {
+    expect(parseJobsView("?jobs=1&tab=ways&way=pre-apprenticeship")).toEqual({ ...ALL, tab: "ways", way: "pre-apprenticeship" });
+    expect(parseJobsView("?jobs=1&tab=ways&way=wizardry")?.way).toBe("");
+    const v: JobsView = { ...ALL, tab: "ways", way: "college", near: "Oakland" };
+    expect(parseJobsView(viewQuery(v))).toEqual(v);
   });
 
   it("ignores a role type it doesn't know", () => {

@@ -1,0 +1,69 @@
+[
+  {
+    "id": "cpuc-pge-rule-30-interim",
+    "utility": "PG&E",
+    "topic": "bill",
+    "value": "On July 24, 2025, the California Public Utilities Commission approved an interim PG&E Electric Rule 30 that speeds grid connections for large new loads like data centers. Companies using it pay for the transmission work upfront; who gets refunds, and on what terms, is left to a future CPUC decision.",
+    "quotes": [
+      "The interim rule is only available for applicants that agree to pay for necessary transmission infrastructure work upfront.",
+      "The terms and cost allocation of any refunds will be determined by a future CPUC decision."
+    ],
+    "publisher": "California Public Utilities Commission",
+    "url": "https://www.cpuc.ca.gov/news-and-updates/all-news/cpuc-streamlines-electric-grid-connections-for-high-energy-users-like-data-centers-and-ev-chargers",
+    "published": "2025-07-24",
+    "checked": "2026-11-29",
+    "status": "decided"
+  },
+  {
+    "id": "pge-bill-claim",
+    "utility": "PG&E",
+    "topic": "bill",
+    "status": "disputed",
+    "value": "PG&E says new data centers could lower household bills: \"every new gigawatt of data center demand could reduce the average household electricity bill by 1–2% over time.\"",
+    "quotes": [
+      "every new gigawatt of data center demand could reduce the average household electricity bill by 1–2% over time",
+      "Amazon asked an independent group called Energy and Environmental Economics to study the impact."
+    ],
+    "note": "Based on a study Amazon commissioned",
+    "publisher": "PG&E Currents",
+    "url": "https://www.pge.com/en/newsroom/currents/future-of-energy/how-data-centers-like-amazon-s-can-lower-electricity-bills.html",
+    "published": "2026-01-05",
+    "checked": "2026-11-29",
+    "challenge": {
+      "value": "CPUC judges ordered PG&E to back up this claim in its 2027 rate case (Feb 3, 2026 ruling).",
+      "quote": "CPUC Orders PG&E to Fortify Claim that Increased Data Center Load Will Reduce Bills",
+      "publisher": "California Regulatory Intelligence",
+      "url": "https://www.calregulatory.com/wednesday-aggregate-10/",
+      "published": "2026-02-04"
+    }
+  },
+  {
+    "id": "ca-sb57-study",
+    "utility": "CA",
+    "topic": "bill",
+    "status": "not_decided",
+    "value": "State law SB 57 (signed Oct 11, 2025) requires the CPUC to study whether data centers shift costs to other customers, due by Jan 1, 2027.",
+    "quotes": [
+      "only require that the PUC study the impacts of data center electricity usage on cost shifting",
+      "on or before January 1, 2027"
+    ],
+    "publisher": "Mayer Brown",
+    "url": "https://www.mayerbrown.com/en/insights/publications/2025/12/efforts-to-regulate-california-data-centers-falter-for-now",
+    "published": "2025-12-01",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "svp-rate-2026",
+    "utility": "SVP",
+    "topic": "bill",
+    "status": "decided",
+    "value": "Silicon Valley Power raised rates 4% in January 2026, citing rising material and construction costs; it doesn't mention data centers.",
+    "quotes": [
+      "approved a 4% Silicon Valley Power (SVP) rate adjustment, which will take effect in January 2026"
+    ],
+    "publisher": "Silicon Valley Power",
+    "url": "https://www.siliconvalleypower.com/Home/Components/News/News/45516/6271?arch=1",
+    "published": "2025-12-22",
+    "checked": "2026-11-29"
+  }
+]

@@ -439,6 +439,75 @@
       "url": "https://hayward.legistar.com/View.ashx?M=F&ID=9164639&GUID=3FFF7FE7-7FD3-4334-AD0A-CBB4A8F5FD22",
       "published": "2021-02-11",
       "accessed": "2026-11-27"
+    },
+    "dlr-sfo12-factsheet": {
+      "title": "SFO12 Property Factsheet: 365 Main Street",
+      "publisher": "Digital Realty",
+      "url": "https://static.datacentermap.com/company/digital-realty-trust/datacenter771/DS_Digital_Realty_2308_SFO12_Property_Factsheet_EN.pdf",
+      "published": "2023",
+      "accessed": "2026-11-29"
+    },
+    "baxtel-365-main": {
+      "title": "365 Main (SFR2) Digital Realty",
+      "publisher": "Baxtel",
+      "url": "https://baxtel.com/data-center/365-main-sfr2-digital-realty",
+      "accessed": "2026-11-29"
+    },
+    "dchawk-365-main": {
+      "title": "Digital Realty · SF012, 365 Main Street",
+      "publisher": "datacenterHawk",
+      "url": "https://datacenterhawk.com/marketplace/providers/digital-realty/365-main-street/sf012",
+      "accessed": "2026-11-29"
+    },
+    "novva-sf-page": {
+      "title": "San Francisco Data Center",
+      "publisher": "Novva Data Centers",
+      "url": "https://www.novva.com/data-center-facilities/san-francisco-ca/",
+      "accessed": "2026-11-29"
+    },
+    "dcd-novva-sf": {
+      "title": "Novva plans San Francisco data center",
+      "publisher": "DatacenterDynamics",
+      "url": "https://datacenterdynamics.com/en/news/novva-plans-san-francisco-data-center",
+      "accessed": "2026-11-29"
+    },
+    "dcd-cim-400-paul": {
+      "title": "CIM Group offering 24MW data center for lease in San Francisco",
+      "publisher": "DatacenterDynamics",
+      "url": "https://www.datacenterdynamics.com/en/news/cim-group-offering-24mw-data-center-for-lease-in-san-francisco",
+      "accessed": "2026-11-29"
+    },
+    "dchawk-400-paul": {
+      "title": "Novva · 400 Paul Avenue",
+      "publisher": "datacenterHawk",
+      "url": "https://datacenterhawk.com/marketplace/providers/novva/400-paul-avenue/1078822",
+      "accessed": "2026-11-29"
+    },
+    "kqed-oakland-415-20th": {
+      "title": "Developer, councilmember say proposed Oakland data center isn't what you might think",
+      "publisher": "KQED",
+      "url": "https://www.kqed.org/news/12095308/developer-councilmember-say-proposed-oakland-data-center-isnt-what-you-might-think",
+      "published": "2026-08-15",
+      "accessed": "2026-11-29"
+    },
+    "ktvu-oakland-415-20th": {
+      "title": "Developer unveils plans for AI data center in Oakland",
+      "publisher": "KTVU FOX 2",
+      "url": "https://www.ktvu.com/news/developer-unveils-plans-ai-data-center-oakland",
+      "published": "2026-08-12",
+      "accessed": "2026-11-29"
+    },
+    "dcd-hayward-sf011-sale": {
+      "title": "Occupied data center up for sale in Hayward, California",
+      "publisher": "DatacenterDynamics",
+      "url": "https://www.datacenterdynamics.com/en/news/occupied-data-center-up-for-sale-in-hayward-california/",
+      "accessed": "2026-11-29"
+    },
+    "baxtel-prime-hayward": {
+      "title": "Prime Hayward",
+      "publisher": "Baxtel",
+      "url": "https://baxtel.com/data-center/prime-hayward",
+      "accessed": "2026-11-29"
     }
   },
   "operators": {
@@ -972,7 +1041,54 @@
             "hayward-svy03a-conditions"
           ],
           "quote": "the applicant proposes a Public Benefits Package worth $1,500,000 to justify their proposed height increase.",
-          "note": "A condition of approval, paid before the building opens, in exchange for a taller building. It includes $200,000 for small business grants, $200,000 for La Vista Park, $100,000 for Hayward schools and $150,000 for the Bay Trail. The staff report names the project STACK SVY03A, at 26062 Eden Landing Road. A later city paper puts the package at $2 million"
+          "note": "A condition of approval, paid before the building opens, in exchange for a taller building: nine payments totaling $1.5M (sum of the listed items), per Condition 22 of the Conditions of Approval, which says \"Applicant shall make the following contributions, as outlined in the approved Public Benefits Package\". The staff report names the project STACK SVY03A, at 26062 Eden Landing Road. A later city FAQ puts the package at $2 million.",
+          "items": [
+            {
+              "label": "Gateway Marker Project",
+              "amount": 300000,
+              "quote": "Gateway Marker Project ($300,000)"
+            },
+            {
+              "label": "La Vista Park",
+              "amount": 200000,
+              "quote": "La Vista Park ($200,000)"
+            },
+            {
+              "label": "Small Business Grant Program",
+              "amount": 200000,
+              "quote": "Small Business Grant Program ($200,000) – Payment made to City of Hayward"
+            },
+            {
+              "label": "Hayward Area Shoreline Planning Agency",
+              "amount": 200000,
+              "quote": "Hayward Area Shoreline Planning Agency ($200,000)"
+            },
+            {
+              "label": "Solar Project at Water Resource Recovery Facility",
+              "amount": 200000,
+              "quote": "Solar Project at Water Resource Recovery Facility ($200,000)"
+            },
+            {
+              "label": "Bay Trail and Shoreline Bike/Pedestrian Projects",
+              "amount": 150000,
+              "quote": "Bay Trail and Shoreline Bike/Pedestrian Projects ($150,000)"
+            },
+            {
+              "label": "Hayward Stack Community Center",
+              "amount": 100000,
+              "quote": "Hayward Stack Community Center ($100,000)"
+            },
+            {
+              "label": "Hayward Unified School District",
+              "amount": 100000,
+              "quote": "Hayward Unified School District ($100,000) – Payment made to HUSD"
+            },
+            {
+              "label": "Eden Landing Neighbor Signage",
+              "amount": 50000,
+              "quote": "Eden Landing Neighbor Signage ($50,000)"
+            }
+          ]
         }
       }
     },
@@ -2232,9 +2348,11 @@
         "capacity_mw": {
           "value": 35,
           "sources": [
-            "compute-atlas-bay-area"
+            "compute-atlas-bay-area",
+            "dcd-hayward-sf011-sale",
+            "baxtel-prime-hayward"
           ],
-          "note": "Compute Atlas list; it doesn't say whether this is IT or total power"
+          "note": "Compute Atlas list; it doesn't say whether this is IT or total power. Sources differ: DatacenterDynamics says the building \"offers 25MW\" and Baxtel lists 20 MW, so 20 to 25 MW per those two."
         },
         "address": {
           "value": "26415 Corporate Avenue, Hayward",
@@ -2599,6 +2717,155 @@
             "coresite-sv9-page"
           ],
           "quote": "Onsite 2N Silicon Valley Power Substation"
+        }
+      }
+    },
+    {
+      "id": "dlr-sfo12",
+      "name": "365 Main (SFO12)",
+      "city": "San Francisco",
+      "location": {
+        "lat": null,
+        "lon": null,
+        "precision": "city"
+      },
+      "stage": "operating",
+      "facts": {
+        "operator": {
+          "value": "Digital Realty",
+          "sources": [
+            "dlr-sfo12-factsheet",
+            "dchawk-365-main"
+          ]
+        },
+        "address": {
+          "value": "365 Main Street, San Francisco",
+          "sources": [
+            "dlr-sfo12-factsheet",
+            "baxtel-365-main"
+          ]
+        },
+        "capacity_mw": {
+          "value": 8.6,
+          "sources": [
+            "dlr-sfo12-factsheet",
+            "baxtel-365-main"
+          ],
+          "quote": "8.6 MW of critical IT power load",
+          "note": "Critical IT load. Utility power capacity is 15,000 kW, and backup generator capacity 8,600 kW, per the same factsheet."
+        },
+        "status": {
+          "value": "Commissioned and operating",
+          "sources": [
+            "dchawk-365-main"
+          ]
+        }
+      }
+    },
+    {
+      "id": "novva-sf-400-paul",
+      "name": "Novva San Francisco (400 Paul Avenue)",
+      "city": "San Francisco",
+      "location": {
+        "lat": null,
+        "lon": null,
+        "precision": "city"
+      },
+      "stage": "under_construction",
+      "facts": {
+        "operator": {
+          "value": "Novva Data Centers",
+          "sources": [
+            "novva-sf-page",
+            "dcd-novva-sf"
+          ]
+        },
+        "address": {
+          "value": "400 Paul Avenue, San Francisco",
+          "sources": [
+            "dcd-novva-sf",
+            "dcd-cim-400-paul"
+          ]
+        },
+        "capacity_mw": {
+          "value": 28,
+          "upTo": 36,
+          "sources": [
+            "dcd-novva-sf",
+            "novva-sf-page"
+          ],
+          "quote": "a 28MW campus on the site at 400 Paul Avenue, with the first 9MW launching in the summer of 2026",
+          "note": "Sources differ: DatacenterDynamics reports a 28 MW campus; Novva's own page says \"36MW of critical load\". An earlier listing by the previous owner described a 24 MW powered shell."
+        },
+        "air_permit": {
+          "value": "Approved for up to 18 backup generators totaling 36 MW; five on site (10 MW) when the shell was listed",
+          "sources": [
+            "dcd-cim-400-paul"
+          ],
+          "quote": "five generators on-site for a total of 10MW … approved for up to 18 generators totaling 36MW of back-up power"
+        },
+        "status": {
+          "value": "Under construction; first 9 MW planned for summer 2026",
+          "sources": [
+            "dchawk-400-paul",
+            "dcd-novva-sf"
+          ]
+        },
+        "utility": {
+          "value": "PG&E",
+          "sources": [
+            "dcd-cim-400-paul"
+          ],
+          "quote": "12MW of electrified utility connection, with an additional 12MW utility feed committed by PG&E"
+        }
+      }
+    },
+    {
+      "id": "behring-oakland-415-20th",
+      "name": "415 20th Street AI campus",
+      "city": "Oakland",
+      "location": {
+        "lat": null,
+        "lon": null,
+        "precision": "city"
+      },
+      "stage": "proposed",
+      "facts": {
+        "owner": {
+          "value": "Behring Companies",
+          "sources": [
+            "ktvu-oakland-415-20th",
+            "kqed-oakland-415-20th"
+          ]
+        },
+        "address": {
+          "value": "415 20th Street, Oakland",
+          "sources": [
+            "ktvu-oakland-415-20th",
+            "kqed-oakland-415-20th"
+          ]
+        },
+        "capacity_mw": {
+          "value": 20,
+          "sources": [
+            "kqed-oakland-415-20th"
+          ],
+          "quote": "The site already supports up to 20 megawatts of computing capacity because of its past use, according to Behring.",
+          "note": "The developer's figure, from the building's past use as a Lawrence Berkeley National Laboratory supercomputing site."
+        },
+        "ai_use": {
+          "value": "Proposed AI data center within a larger AI campus",
+          "sources": [
+            "ktvu-oakland-415-20th",
+            "kqed-oakland-415-20th"
+          ],
+          "quote": "a brand-new 20,000-square-foot artificial intelligence data center"
+        },
+        "status": {
+          "value": "Proposal sent to city staff; hasn't reached the City Council",
+          "sources": [
+            "kqed-oakland-415-20th"
+          ]
         }
       }
     }
