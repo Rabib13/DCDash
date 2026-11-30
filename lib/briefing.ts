@@ -119,10 +119,8 @@ function stories(input: BriefingInput, now: Date): Story[] {
           headline: `${v.body}, ${shortDate(v.date)}: ${v.title}`,
           context: `“${v.quote}”`,
           date: v.date,
-          actions: [
-            ...(v.agendaUrl ? [{ label: "Agenda and how to comment", href: v.agendaUrl }] : []),
-            { label: "Read the source", href: v.url },
-          ],
+          // The source line below already links the source, so a vote with an agenda gets just that one button.
+          actions: v.agendaUrl ? [{ label: "Agenda and how to comment", href: v.agendaUrl }] : [{ label: "Read the source", href: v.url }],
           source: { label: v.publisher, url: v.url },
         },
         p,

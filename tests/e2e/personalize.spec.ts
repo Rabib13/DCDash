@@ -434,6 +434,8 @@ test("Ways in route rows are each a different kind of route, not just the neares
   await asVisitor(page, { cares: ["training"], radius: 30 });
   await visit(page);
   const ways = page.getByRole("complementary", { name: "Your page" }).locator(".foryou__section", { has: page.getByRole("heading", { name: "Ways in near you" }) });
+  // Wait for the page to be drawn before counting.
+  await expect(ways.locator(".route__label").first()).toBeVisible();
   const labels = await ways.locator(".route__label").allTextContents();
   expect(labels.length).toBeGreaterThanOrEqual(3);
   expect(new Set(labels).size).toBe(labels.length);
@@ -802,24 +804,31 @@ test.describe("briefing", () => {
     await expect(mine(page).locator(".story--lead .story__source a")).toHaveAttribute("href", /^https:/);
   });
 
-  test("no fact is shown twice: a filings story and a filings tile never both appear", async ({ page }) => {
-    for (const radius of [5, 15, 30]) {
+  for (const radius of [5, 15, 30]) {
+    test(`no fact is shown twice at ${radius} mi: a filings story and a filings tile never both appear`, async ({ page }) => {
       await at(page, "2026-11-29T12:00:00-08:00", { radius });
-      const filedStory = await mine(page).locator(".story", { hasText: "JOBS · FROM FILINGS" }).count();
-      const filedTile = await mine(page).locator(".share-tile", { hasText: "jobs in filings" }).count();
-      expect(filedStory > 0 && filedTile > 0, `radius ${radius}`).toBe(false);
-    }
-  });
+      // Wait for jobs to load: until then the stories can still change.
+      await expect(mine(page).locator(".share-tile").first()).not.toContainText("jobs loading");
+      // Read both from one moment of the page, so a re-render in between can't mislead.
+      const both = await mine(page).evaluate((el) => ({
+        story: [...el.querySelectorAll(".story")].some((s) => s.textContent?.includes("JOBS · FROM FILINGS")),
+        tile: [...el.querySelectorAll(".share-tile")].some((t) => t.textContent?.includes("jobs in filings")),
+      }));
+      expect(both.story && both.tile).toBe(false);
+    });
+  }
 
-  test("on a phone the sheet spans the full width, and the lead's actions share a row", async ({ page }, info) => {
+  test("on a phone the sheet spans the full width, and the lead has one action that fits", async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "phone layout");
     await at(page, "2026-11-29T12:00:00-08:00");
     const box = await mine(page).boundingBox();
     const vw = await page.evaluate(() => window.innerWidth);
     expect(Math.round(box!.width)).toBe(vw);
     expect(Math.round(box!.x)).toBe(0);
-    const tops = await mine(page).locator(".story--lead .story__actions > *").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(new Set(tops).size).toBe(1);
+    // The lead's actions stay inside the sheet, whatever the fonts.
+    const overflow = await mine(page).locator(".story--lead .story__actions > *").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().right > window.innerWidth + 0.5).length);
+    expect(overflow).toBe(0);
+    await expect(mine(page).locator(".story--lead .story__actions > *")).toHaveCount(1);
   });
 
   test("on a 390 px phone: no sideways scroll, the map stays visible, and the lead comes before Your share", async ({ page }) => {

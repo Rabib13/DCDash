@@ -160,3 +160,11 @@ describe("story text", () => {
     expect(aws.context).not.toMatch(/section features/);
   });
 });
+
+describe("story actions", () => {
+  it("a vote with an agenda link has just that button: the source line already links the source", () => {
+    const b = briefing(input(me({ situation: "veteran" })), new Date("2026-12-01T08:00:00Z"));
+    expect(b.lead.kind).toBe("vote");
+    expect(b.lead.actions.map((a) => a.label)).toEqual(["Agenda and how to comment"]);
+  });
+});
