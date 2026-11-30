@@ -65,6 +65,10 @@ const today = (now: Date) => now.toISOString().slice(0, 10);
 export function daysUntil(iso: string, now: Date): number {
   return Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today(now)}T00:00:00Z`)) / 86_400_000);
 }
+/** A program's story text: its own quote, then plain tags. Never a note-like field such as "who". */
+const programText = (w: Pathway) =>
+  [`“${w.quote}”`, w.paid ? "Paid" : null, w.costTag ?? (w.free ? "No tuition" : null), w.noExperience ? "No experience needed" : null].filter(Boolean).join(" · ");
+
 const countdownText = (days: number) => (days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`);
 
 /** Dollar amounts in a text, as numbers: "$1.5 million" and "$1,500,000.00" are both 1500000. */
@@ -137,7 +141,7 @@ function stories(input: BriefingInput, now: Date): Story[] {
           kind: "deadline",
           kicker: `${starts ? "CLASS STARTS" : "DEADLINE"} · ${shortDate(o.date).toUpperCase()}`,
           headline: `${o.item.name}: ${o.label}`,
-          context: [o.item.who, o.item.length, o.item.costTag ?? (o.item.free ? "No tuition" : null)].filter(Boolean).join(" · "),
+          context: programText(o.item),
           date: o.date,
           actions: [{ label: "See the program", href: o.item.url }],
           source: { label: o.item.provider, url: o.item.url },
@@ -248,7 +252,7 @@ function stories(input: BriefingInput, now: Date): Story[] {
           kind: "program",
           kicker: "A WAY IN, ANYWHERE",
           headline: w.name,
-          context: [w.who, w.length, w.costTag ?? (w.free ? "No tuition" : null)].filter(Boolean).join(" · "),
+          context: programText(w),
           actions: [{ label: "See the program", href: w.url }],
           source: { label: w.provider, url: w.url },
         },
@@ -285,7 +289,7 @@ export function briefing(input: BriefingInput, now: Date = new Date()): Briefing
 export type ShareTile = { value: string; label: string; section: ForYouSection };
 
 /** "Your share" as four tiles: jobs that fit, programs open now, filed jobs (or benefits), and the bill. */
-export function shareTiles(input: BriefingInput, now: Date = new Date()): ShareTile[] {
+export function shareTiles(input: BriefingInput, now: Date = new Date(), shown?: Pick<Briefing, "lead" | "more">): ShareTile[] {
   const p = input.profile;
   const jobs = input.jobs ? jobsFor(p, input.jobs) : null;
   const n = jobs?.matches.length ?? 0;
@@ -301,7 +305,9 @@ export function shareTiles(input: BriefingInput, now: Date = new Date()): ShareT
   const filed = filingJobs(p, input.sites, input.sources);
   const perm = filed.totals.permanent;
   let third: ShareTile;
-  if (filed.items.length && perm.low > 0) {
+  // Never repeat a fact: when a filings story is on show, this tile counts benefits instead.
+  const filedStory = shown ? [shown.lead, ...shown.more].some((st) => st.kind === "filed") : false;
+  if (filed.items.length && perm.low > 0 && !filedStory) {
     third = { value: perm.high > perm.low ? `${perm.low}–${perm.high}` : String(perm.low), label: "permanent jobs in filings", section: "jobs" };
   } else {
     const forPage = sitesForPage(p, input.sites);

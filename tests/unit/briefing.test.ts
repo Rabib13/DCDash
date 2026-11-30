@@ -136,3 +136,27 @@ describe("shareTiles", () => {
     expect(t[2].label).toMatch(/documented benefits?/);
   });
 });
+
+describe("the briefing doesn't say the same thing twice", () => {
+  it("when a filings story is shown, the third tile shows benefits instead of the same job count", () => {
+    let sawFiled = false;
+    for (const p of [me({ radius: 5, cares: ["jobs"] }), me({ radius: 15, cares: ["jobs"] }), me({ radius: 30, cares: ["jobs"] })]) {
+      const b = briefing(input(p), nov29);
+      const tiles = shareTiles(input(p), nov29, b);
+      const filedShown = [b.lead, ...b.more].some((st) => st.kind === "filed");
+      sawFiled ||= filedShown;
+      if (filedShown) expect(tiles[2].label).not.toMatch(/jobs in filings/);
+      expect(tiles[2].section === "deal" || !filedShown).toBe(true);
+    }
+    expect(sawFiled).toBe(true);
+  });
+});
+
+describe("story text", () => {
+  it("uses a program's quote and plain tags, never a note-like 'who' field", () => {
+    const b = briefing(input(me({ place: abilene }), []), nov29);
+    const aws = [b.lead, ...b.more, ...b.rest].find((st) => st.id === "program:aws-wblp")!;
+    expect(aws.context).toBe("“12-month paid training program” · Paid · No experience needed");
+    expect(aws.context).not.toMatch(/section features/);
+  });
+});

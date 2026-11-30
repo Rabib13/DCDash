@@ -286,6 +286,8 @@ section .muted { margin-top: 6px; }
 .story__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .story__action { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .story--lead .story__action:first-child { background: var(--ink); color: #fff; }
+.story__actions { align-items: center; }
+.story__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; background: none; border: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--op); text-decoration: underline; cursor: pointer; }
 .story__source { margin: 0; font-size: 12px; color: var(--ink-3); }
 .story__source a { color: var(--op); }
 /* On a computer: lead, the two stories side by side, then Your share. On a phone: lead, Your share, the stories. */
@@ -301,7 +303,8 @@ section .muted { margin-top: 6px; }
 .everything__toggle { display: flex; justify-content: space-between; align-items: center; min-height: 48px; width: 100%; background: none; border: none; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); cursor: pointer; padding: 0; }
 .everything__body { display: flex; flex-direction: column; gap: 14px; }
 @media (max-width: 640px) {
-  .foryou { width: auto; }
+  /* Full width on a phone: a bottom sheet edge to edge, rounded only on top. */
+  .panel.foryou { width: auto; left: 0; right: 0; max-width: none; border-radius: 16px 16px 0 0; bottom: 0; }
   .briefing__more { grid-template-columns: minmax(0, 1fr); }
   .share-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .story--lead .story__headline { font-size: 20px; }

@@ -802,6 +802,26 @@ test.describe("briefing", () => {
     await expect(mine(page).locator(".story--lead .story__source a")).toHaveAttribute("href", /^https:/);
   });
 
+  test("no fact is shown twice: a filings story and a filings tile never both appear", async ({ page }) => {
+    for (const radius of [5, 15, 30]) {
+      await at(page, "2026-11-29T12:00:00-08:00", { radius });
+      const filedStory = await mine(page).locator(".story", { hasText: "JOBS · FROM FILINGS" }).count();
+      const filedTile = await mine(page).locator(".share-tile", { hasText: "jobs in filings" }).count();
+      expect(filedStory > 0 && filedTile > 0, `radius ${radius}`).toBe(false);
+    }
+  });
+
+  test("on a phone the sheet spans the full width, and the lead's actions share a row", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "phone layout");
+    await at(page, "2026-11-29T12:00:00-08:00");
+    const box = await mine(page).boundingBox();
+    const vw = await page.evaluate(() => window.innerWidth);
+    expect(Math.round(box!.width)).toBe(vw);
+    expect(Math.round(box!.x)).toBe(0);
+    const tops = await mine(page).locator(".story--lead .story__actions > *").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+  });
+
   test("on a 390 px phone: no sideways scroll, the map stays visible, and the lead comes before Your share", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await at(page, "2026-11-29T12:00:00-08:00");

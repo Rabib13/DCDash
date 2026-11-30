@@ -52,13 +52,13 @@ function StoryCard({ story: st, lead, onSection }: { story: Story; lead?: boolea
       )}
       {st.context && <p className="story__context">{st.context}</p>}
       <div className="story__actions">
-        {(lead ? st.actions : st.actions.slice(0, 1)).map((a) =>
+        {(lead ? st.actions : st.actions.slice(0, 1)).map((a, i) =>
           a.href ? (
-            <a key={a.label} className="story__action" href={a.href} target="_blank" rel="noopener noreferrer">
+            <a key={a.label} className={i === 0 ? "story__action" : "story__link"} href={a.href} target="_blank" rel="noopener noreferrer">
               {a.label}
             </a>
           ) : (
-            <button key={a.label} type="button" className="story__action" onClick={() => a.section && onSection(a.section)}>
+            <button key={a.label} type="button" className={i === 0 ? "story__action" : "story__link"} onClick={() => a.section && onSection(a.section)}>
               {a.label}
             </button>
           ),
@@ -261,7 +261,7 @@ export default function ForYou({
     sources: dataset.sources,
   };
   const brief = makeBriefing(briefingInput);
-  const tiles = shareTiles(briefingInput);
+  const tiles = shareTiles(briefingInput, new Date(), brief);
   const todayLabel = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const primary = order.primary.filter((s) => gaps.show[s]);
   const also = order.also.filter((s) => gaps.show[s]);
