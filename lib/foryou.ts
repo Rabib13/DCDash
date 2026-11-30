@@ -18,6 +18,15 @@ export function cityPoint(city: string): { lat: number; lon: number; state: stri
   return c ? { lat: c[1], lon: c[0], state: STATE } : null;
 }
 
+/**
+ * Where a program, vote or rule is: its own coordinates and state when the data gives them (anywhere in the US), else a
+ * Bay Area city we know. An entry with no state is in California.
+ */
+export function locateEntry(x: { city: string; state?: string; lat?: number; lon?: number }): { lat: number; lon: number; state: string } | null {
+  if (typeof x.lat === "number" && typeof x.lon === "number" && x.state) return { lat: x.lat, lon: x.lon, state: x.state };
+  return (x.state ?? STATE) === STATE ? cityPoint(x.city) : null;
+}
+
 const LEVEL_RANK: Record<Level, number> = { trade: 0, entry: 1, student: 2, unknown: 3, degree: 4 };
 
 export type JobMatch = { job: Job; miles: number; level: Level };
@@ -27,17 +36,24 @@ export type JobMatch = { job: Job; miles: number; level: Level };
  * and entry jobs before the rest. `covered` is false where we don't read local jobs yet.
  */
 export function jobsFor(p: Profile, jobs: Job[]): { covered: boolean; matches: JobMatch[]; beyond: JobMatch[] } {
-  if (!p.place || coverageFor(p.place).level !== "full") return { covered: false, matches: [], beyond: [] };
+  // We read the big employers' boards across the US, so any US place is covered; a place with no state isn't.
+  if (!p.place || !p.place.state) return { covered: false, matches: [], beyond: [] };
   const home = p.place;
   const matches: JobMatch[] = [];
   const beyond: JobMatch[] = [];
   for (const job of jobs) {
-    const pt = job.city ? cityPoint(job.city) : null;
+    const pt = job.city ? cityPoint(job.city) : job.place ?? null;
     if (!pt || !fitsProfile(job, p)) continue;
     const miles = distanceMiles([home.lat, home.lon], [pt.lat, pt.lon]);
     const m = { job, miles, level: jobLevel(job.title) };
-    if (p.radius !== "state" && miles > p.radius) beyond.push(m);
-    else matches.push(m);
+    if (p.radius === "state") {
+      if (pt.state === home.state) matches.push(m);
+      continue;
+    }
+    // "A bit farther away" stays within reach: 30 miles, or three times the visitor's distance, at most 60 miles.
+    if (miles > p.radius) {
+      if (miles <= Math.min(Math.max(p.radius * 3, 30), 60)) beyond.push(m);
+    } else matches.push(m);
   }
   const byLevel = p.education && p.education !== "degree";
   matches.sort((a, b) => (byLevel ? LEVEL_RANK[a.level] - LEVEL_RANK[b.level] : 0) || a.miles - b.miles || a.job.title.localeCompare(b.job.title));
@@ -50,7 +66,7 @@ export function jobsFor(p: Profile, jobs: Job[]): { covered: boolean; matches: J
 export function trainingFor(p: Profile, pathways: Pathway[]): { item: Pathway & { lat: number; lon: number; state: string }; miles: number }[] {
   if (!p.place) return [];
   const located = pathways.flatMap((pw) => {
-    const pt = cityPoint(pw.city);
+    const pt = locateEntry(pw);
     return pt ? [{ ...pw, ...pt }] : [];
   });
   return nearby(p.place, located, p.radius);
@@ -61,7 +77,7 @@ export function nearbySites(p: Profile, sites: Site[]): { site: Site; miles: num
   if (!p.place) return [];
   const located = sites.map((site) => {
     const [lon, lat] = sitePosition(site, sites).lngLat;
-    return { site, lat, lon, state: STATE };
+    return { site, lat, lon, state: site.state ?? STATE };
   });
   return nearby(p.place, located, p.radius).map(({ item, miles }) => ({ site: item.site, miles }));
 }
@@ -108,7 +124,7 @@ export function coverageHere(
 }
 
 type MoreSource = { publisher: string; url: string; published: string; quote: string };
-export type LocalBenefit = { id: string; place: string; value: string; quote: string; quotes?: string[]; url: string; publisher: string; published?: string; status?: string; more?: MoreSource[]; checked: string };
+export type LocalBenefit = { id: string; place: string; state?: string; value: string; quote: string; quotes?: string[]; url: string; publisher: string; published?: string; status?: string; more?: MoreSource[]; checked: string };
 export type DealItem = {
   value: string;
   where: string;
@@ -139,8 +155,9 @@ export function dealFor(
 ): { sites: Site[]; gets: DealItem[]; takesOn: TakesOn[]; within: boolean; label: string | null } {
   const forPage = sitesForPage(p, sites);
   const near = forPage.list.map((n) => n.site);
-  const cities = new Set(near.map((s) => s.city));
-  if (p.place) cities.add(p.place.city);
+  // Citywide items count for the cities of the sites in play and the visitor's own city, matched by state too.
+  const cities = new Set(near.map((s) => `${s.city}|${s.state ?? STATE}`));
+  if (p.place) cities.add(`${p.place.city}|${p.place.state}`);
   const gets: DealItem[] = [
     ...near
       .filter((s) => s.facts.community_benefits)
@@ -149,7 +166,7 @@ export function dealFor(
         return { value: String(f.value), where: `${s.name}, ${s.city}`, siteId: s.id, quote: f.quote, quotes: f.quotes, note: f.note, items: f.items, source: factSource(s, f, sources) };
       }),
     ...local
-      .filter((b) => cities.has(b.place))
+      .filter((b) => cities.has(`${b.place}|${b.state ?? STATE}`))
       .map((b) => ({
         value: b.value,
         where: b.place,
@@ -211,6 +228,10 @@ export function dealSummary(deal: { sites: Site[]; gets: DealItem[]; within?: bo
 export type Vote = {
   id: string;
   city: string;
+  /** Outside California, the vote's state and coordinates. */
+  state?: string;
+  lat?: number;
+  lon?: number;
   date: string;
   body: string;
   title: string;
@@ -227,7 +248,7 @@ export function upcomingVotes(p: Profile, votes: Vote[], now: Date = new Date())
   if (!p.place) return [];
   const today = now.toISOString().slice(0, 10);
   const located = votes.flatMap((v) => {
-    const pt = cityPoint(v.city);
+    const pt = locateEntry(v);
     return pt && v.date >= today ? [{ ...v, ...pt }] : [];
   });
   return nearby(p.place, located, p.radius)
@@ -351,11 +372,12 @@ export function billFacts(p: Profile, facts: RegionalFact[]): { decided: Regiona
   };
 }
 
-export type CityRule = { id: string; city: string; status: "in_place" | "proposed"; vote?: string; value: string; quotes: string[]; publisher: string; url: string; published: string; checked: string };
+export type CityRule = { id: string; city: string; state?: string; status: "in_place" | "proposed"; vote?: string; value: string; quotes: string[]; publisher: string; url: string; published: string; checked: string };
 
 /** The visitor's city's rules on data centers: in place, and proposed ones labeled with their vote ("Proposed, vote Dec 8"). */
 export function cityRulesFor(p: Profile, rules: CityRule[]): { inPlace: CityRule[]; proposed: (CityRule & { label: string })[] } {
-  const mine = rules.filter((r) => p.place && r.city === p.place.city);
+  // The same city name in another state is another place: Hayward, WI never gets Hayward, California's rules.
+  const mine = rules.filter((r) => p.place && r.city === p.place.city && (r.state ?? STATE) === p.place.state);
   return {
     inPlace: mine.filter((r) => r.status === "in_place"),
     proposed: mine

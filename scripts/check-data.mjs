@@ -69,6 +69,7 @@ export function checkPathways(list) {
     if (!p.quote || typeof p.quote !== "string") errors.push(`${where}: needs a quote from its page`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.checked ?? "")) errors.push(`${where}: checked must be a date (YYYY-MM-DD)`);
     if (p.noExperience !== undefined && typeof p.noExperience !== "boolean") errors.push(`${where}: noExperience must be true or false`);
+    errors.push(...checkPlaced(where, p));
     if ((p.more ?? []).some((m) => typeof m?.url !== "string" || !m.url.startsWith("https://"))) errors.push(`${where}: more links must be https`);
   }
   errors.push(...pathwayQuoteGaps(list));
@@ -128,9 +129,34 @@ export function checkVotes(list) {
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.checked ?? "")) errors.push(`${where}: checked must be a date (YYYY-MM-DD)`);
     errors.push(...checkMore(where, v.also));
+    errors.push(...checkPlaced(where, v));
   }
   if (!Array.isArray(list)) errors.push("votes must be a list");
   return errors;
+}
+
+/** Researched regions, in data/regions.json: where the badge says "Full coverage". */
+export function checkRegions(list) {
+  const errors = [];
+  const ids = new Set();
+  for (const [i, r] of (Array.isArray(list) ? list : []).entries()) {
+    const where = `region ${r.id || `#${i}`}`;
+    if (!r.id || !r.name) errors.push(`${where}: needs an id and a name`);
+    if (ids.has(r.id)) errors.push(`${where}: listed twice`);
+    ids.add(r.id);
+    const [[w, s] = [], [e, n] = []] = Array.isArray(r.bounds) ? r.bounds : [];
+    if (![w, s, e, n].every((x) => typeof x === "number") || !(w < e && s < n)) errors.push(`${where}: bounds must be [[west, south], [east, north]]`);
+    if (r.coverage !== "full") errors.push(`${where}: coverage must be "full"`);
+  }
+  if (!Array.isArray(list)) errors.push("regions must be a list");
+  return errors;
+}
+
+/** Outside California an entry needs its own coordinates: a state, and a lat and lon inside the US. */
+function checkPlaced(where, x) {
+  if (x.state === undefined || x.state === "CA") return [];
+  const ok = /^[A-Z]{2}$/.test(x.state) && typeof x.lat === "number" && typeof x.lon === "number" && x.lat > 17 && x.lat < 72 && x.lon > -180 && x.lon < -60;
+  return ok ? [] : [`${where}: outside California it needs a two-letter state and US coordinates (lat, lon)`];
 }
 
 /** Extra sources for one item: each needs a publisher, an https link, a published date and its own quote. */

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS module shared with the build script
-import { checkData, checkFeeds, checkLocalBenefits, checkPathways, pathwayQuoteGaps } from "../../scripts/check-data.mjs";
+import { checkData, checkFeeds, checkLocalBenefits, checkPathways, checkRegions, pathwayQuoteGaps } from "../../scripts/check-data.mjs";
 
 const valid = () => ({
   asOf: "2026-11-27",
@@ -274,6 +274,11 @@ describe("checkPathways", () => {
     expect(checkPathways([way(), way()]).join()).toMatch(/etasv: listed twice/);
   });
 
+  it("needs a state and US coordinates for a program outside California", () => {
+    expect(checkPathways([{ ...way(), city: "Ashburn", state: "VA", lat: 39.04, lon: -77.49 }])).toEqual([]);
+    expect(checkPathways([{ ...way(), city: "Ashburn", state: "VA" }]).join()).toMatch(/needs a two-letter state and US coordinates/);
+  });
+
   it("checks extra links too", () => {
     expect(checkPathways([{ ...way(), more: [{ label: "Wages", url: "http://x.example" }] }]).join()).toMatch(/etasv: more links must be https/);
   });
@@ -356,5 +361,16 @@ describe("checkLocalBenefits", () => {
     expect(checkLocalBenefits([{ ...item(), publisher: "" }]).join()).toMatch(/sc-housing: needs a publisher/);
     expect(checkLocalBenefits([{ ...item(), checked: "" }]).join()).toMatch(/sc-housing: checked must be a date/);
     expect(checkLocalBenefits([item(), item()]).join()).toMatch(/sc-housing: listed twice/);
+  });
+});
+
+describe("checkRegions", () => {
+  const real = () => JSON.parse(readFileSync(new URL("../../data/regions.json", import.meta.url), "utf8"));
+  it("accepts the real data/regions.json", () => expect(checkRegions(real())).toEqual([]));
+  it("needs an id, a name, bounds west-south to east-north, and a coverage level", () => {
+    const r = real()[0];
+    expect(checkRegions([{ ...r, bounds: [[-121, 38], [-122, 37]] }]).join()).toMatch(/bounds/);
+    expect(checkRegions([{ ...r, coverage: "some" }]).join()).toMatch(/coverage/);
+    expect(checkRegions([r, r]).join()).toMatch(/listed twice/);
   });
 });

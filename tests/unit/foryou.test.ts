@@ -63,10 +63,33 @@ describe("jobsFor", () => {
     expect(r.beyond.map((m) => m.job.title)).toEqual(["Electrician II", "Journey Lineworker"]);
   });
 
-  it("says when jobs near the visitor aren't covered yet, instead of showing zero", () => {
+  it("never offers jobs 1,000 miles away as 'a bit farther away'", () => {
+    expect(jobsFor(me({ place: abilene, radius: 15 }), jobs).beyond).toEqual([]);
+  });
+
+  it("'My whole state' means the visitor's own state, not the whole country", () => {
+    const ashburn = { label: "Ashburn, VA", city: "Ashburn", state: "VA", lat: 39.044, lon: -77.487 };
+    const va: Job = { ...job("Data Center Technician", null, "operations"), id: "va", place: { city: "Richmond", state: "VA", lat: 37.54, lon: -77.43 } };
+    const r = jobsFor(me({ place: ashburn, radius: "state" }), [...jobs, va]);
+    expect(r.matches.map((m) => m.job.id)).toEqual(["va"]);
+  });
+
+  it("finds jobs near a visitor anywhere in the US, from where the job is placed", () => {
+    const ashburn = { label: "Ashburn, VA", city: "Ashburn", state: "VA", lat: 39.044, lon: -77.487 };
+    const va: Job = { ...job("Data Center Technician", null, "operations"), id: "va", place: { city: "Ashburn", state: "VA", lat: 39.05, lon: -77.49 } };
+    const r = jobsFor(me({ place: ashburn, radius: 15 }), [...jobs, va]);
+    expect(r.covered).toBe(true);
+    expect(r.matches.map((m) => m.job.id)).toEqual(["va"]);
+  });
+
+  it("reads jobs everywhere in the US now, so a town with none nearby gets an honest zero, not 'not covered'", () => {
     const r = jobsFor(me({ place: abilene }), jobs);
-    expect(r.covered).toBe(false);
+    expect(r.covered).toBe(true);
     expect(r.matches).toEqual([]);
+  });
+
+  it("still says 'not covered' for a located visitor we can't place in a US state", () => {
+    expect(jobsFor(me({ place: { label: "Near you", city: "Near you", state: "", lat: 51.5, lon: -0.12 } }), jobs).covered).toBe(false);
   });
 });
 
@@ -681,5 +704,29 @@ describe("nextStep for a program", () => {
   });
   it("gives every real program a next step", () => {
     for (const p of pathwaysData as Pathway[]) expect(nextStep(p, nov29).length, p.id).toBeGreaterThan(0);
+  });
+});
+
+// Nationwide, step 2: data for any US town. A same-named town in another state never gets California's facts.
+describe("towns with the same name in different states", () => {
+  const haywardWI = { label: "Hayward, WI", city: "Hayward", state: "WI", lat: 46.013, lon: -91.485 };
+  const ashburn = { label: "Ashburn, VA", city: "Ashburn", state: "VA", lat: 39.044, lon: -77.487 };
+
+  it("Hayward, WI doesn't get Hayward, California's rules, benefits or votes", () => {
+    const p = me({ place: haywardWI, radius: 30 });
+    expect(cityRulesFor(p, cityRulesData as Parameters<typeof cityRulesFor>[1])).toEqual({ inPlace: [], proposed: [] });
+    expect(dealFor(p, SITES, localBenefits).gets).toEqual([]);
+    expect(upcomingVotes(p, votesData as Vote[], new Date("2026-11-29T12:00:00Z"))).toEqual([]);
+  });
+
+  it("a program, vote or rule outside the Bay Area is placed by its own state and coordinates", () => {
+    const pw = { id: "va-1", name: "Inside Wireman apprenticeship", provider: "P", kind: "apprenticeship", city: "Ashburn", state: "VA", lat: 39.04, lon: -77.49, url: "https://x.example", quote: "q", checked: "2026-11-29" } as Pathway;
+    expect(trainingFor(me({ place: ashburn, radius: 15 }), [pw]).map((t) => t.item.id)).toEqual(["va-1"]);
+    expect(trainingFor(me({ radius: 15 }), [pw])).toEqual([]);
+    const vote = { ...(votesData as Vote[])[0], id: "loudoun", city: "Leesburg", state: "VA", lat: 39.116, lon: -77.564, date: "2026-12-10" };
+    expect(upcomingVotes(me({ place: ashburn, radius: 15 }), [vote], new Date("2026-11-29T12:00:00Z")).map((v) => v.id)).toEqual(["loudoun"]);
+    const rule = { ...(cityRulesData as Parameters<typeof cityRulesFor>[1])[0], id: "va-rule", city: "Ashburn", state: "VA" };
+    expect(cityRulesFor(me({ place: ashburn }), [rule]).inPlace.map((r) => r.id)).toEqual(["va-rule"]);
+    expect(cityRulesFor(me({ place: haywardWI }), [rule]).inPlace).toEqual([]);
   });
 });

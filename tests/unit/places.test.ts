@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circleAround, coverageFor, distanceMiles, nearby, nearestPlace, searchPlaces, withinRadius, type PlaceRecord } from "@/lib/places";
+import { circleAround, coverageFor, regionFor, distanceMiles, nearby, nearestPlace, placeIndex, searchPlaces, usPlace, withinRadius, type PlaceRecord } from "@/lib/places";
 
 const places: PlaceRecord[] = [
   { label: "Hayward, CA", city: "Hayward", state: "CA", lat: 37.668, lon: -122.081 },
@@ -94,5 +94,51 @@ describe("searchPlaces with typos", () => {
 
   it("doesn't invent matches for something unlike any place", () => {
     expect(searchPlaces(places, "Qwxz")).toEqual([]);
+  });
+});
+
+// Jobs everywhere: a job board's location text, placed on the national town list.
+describe("usPlace", () => {
+  const index = placeIndex([
+    ...places,
+    { label: "Dallas, TX", city: "Dallas", state: "TX", lat: 32.78, lon: -96.8 },
+    { label: "Austin, TX", city: "Austin", state: "TX", lat: 30.27, lon: -97.74 },
+    { label: "Newark, NJ", city: "Newark", state: "NJ", lat: 40.73, lon: -74.17 },
+  ]);
+  it.each([
+    ["Ashburn, VA", "Ashburn, VA"],
+    ["Ashburn, Virginia, United States", "Ashburn, VA"],
+    ["Ashburn, VA, US", "Ashburn, VA"],
+    ["US-VA-Ashburn", "Ashburn, VA"],
+    ["US, VA, Ashburn", "Ashburn, VA"],
+    ["Dallas, Texas, USA", "Dallas, TX"],
+    ["Dallas, TX; Austin, TX", "Dallas, TX"],
+    ["Hayward, CA", "Hayward, CA"],
+    ["newark, nj", "Newark, NJ"],
+  ])("places %s at %s", (text, label) => {
+    expect(usPlace(text, index)?.label).toBe(label);
+  });
+
+  it.each(["Remote", "Toronto, ON", "3 Locations", "", "Springfield"])("doesn't guess for %s", (text) => {
+    expect(usPlace(text, index)).toBeNull();
+  });
+});
+
+// Nationwide, step 3: coverage by region, from data/regions.json, instead of one Bay Area box.
+describe("coverage by region", () => {
+  const ashburn = { label: "Ashburn, VA", city: "Ashburn", state: "VA", lat: 39.044, lon: -77.487 };
+  const hayward = { label: "Hayward, CA", city: "Hayward", state: "CA", lat: 37.668, lon: -122.081 };
+  const nova = { id: "northern-virginia", name: "Northern Virginia", bounds: [[-78.2, 38.5], [-77.0, 39.4]] as [[number, number], [number, number]], coverage: "full" as const };
+
+  it("names the region a place is in", () => {
+    expect(regionFor(hayward)?.name).toBe("San Francisco Bay Area");
+    expect(regionFor(ashburn)).toBeNull();
+    expect(regionFor(ashburn, [nova])?.id).toBe("northern-virginia");
+  });
+
+  it("is full coverage inside a researched region, and early elsewhere", () => {
+    expect(coverageFor(hayward).level).toBe("full");
+    expect(coverageFor(ashburn).level).toBe("early");
+    expect(coverageFor(ashburn, [nova]).level).toBe("full");
   });
 });

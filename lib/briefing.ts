@@ -162,7 +162,7 @@ function stories(input: BriefingInput, now: Date): Story[] {
           kind: "jobs",
           kicker: "JOBS THAT FIT YOU",
           headline: n === 1 ? `1 open job near you fits your answers: ${top.job.title}` : `${n} open jobs near you fit your answers`,
-          context: `${top.job.title} at ${top.job.employer}, ${top.job.city}.`,
+          context: `${top.job.title} at ${top.job.employer}, ${top.job.city ?? (top.job.place ? `${top.job.place.city}, ${top.job.place.state}` : top.job.location)}.`,
           actions: [
             { label: n === 1 ? "See the posting" : "See the closest", href: top.job.url },
             { label: "All jobs that fit", section: "jobs" },
