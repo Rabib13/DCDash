@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { briefing as makeBriefing, shareTiles, type BriefingInput, type Story } from "@/lib/briefing";
 import pathwaysData from "@/data/pathways.json";
 import votesData from "@/data/votes.json";
 import regionalData from "@/data/regional-facts.json";
 import cityRulesData from "@/data/city-rules.json";
 import localBenefits from "@/data/local-benefits.json";
-import { anywhereWays, businessItems, coverageHere, openNow, routeGroups, waysFor, billFacts, nextStep, yourShare, cityRulesFor, filingJobs, type CityRule, type RegionalFact, type TakesOnItem, dealFor, dealSummary, jobsFor, pageGaps, siteLine, sitesForPage, upcomingVotes, type DealItem, type LocalBenefit, type Vote } from "@/lib/foryou";
+import { anywhereWays, businessItems, coverageHere, openNow, routeGroups, waysFor, billFacts, nextStep, cityRulesFor, filingJobs, type CityRule, type RegionalFact, type TakesOnItem, dealFor, dealSummary, jobsFor, pageGaps, siteLine, sitesForPage, upcomingVotes, type DealItem, type LocalBenefit, type Vote } from "@/lib/foryou";
 import { LEVEL_LABEL } from "@/lib/jobtags";
 import type { JobsSnapshot } from "@/lib/jobfeeds";
 import { profileChips, sectionOrder, type ForYouSection, type Profile } from "@/lib/profile";
@@ -35,6 +36,44 @@ function Source({ item }: { item: DealItem }) {
       {item.source.label}
     </a>
   ) : null;
+}
+
+/** A briefing story: kicker, serif headline, sourced context, a countdown when dated, its actions and its source. */
+function StoryCard({ story: st, lead, onSection }: { story: Story; lead?: boolean; onSection: (s: ForYouSection) => void }) {
+  const id = `story-${st.id.replace(/[^A-Za-z0-9_-]/g, "-")}`;
+  return (
+    <article className={`story ${lead ? "story--lead" : "story--more"}`} aria-labelledby={id}>
+      <p className="story__kicker">{st.kicker}</p>
+      {lead ? <h3 id={id} className="story__headline">{st.headline}</h3> : <h4 id={id} className="story__headline">{st.headline}</h4>}
+      {st.countdown && (
+        <span className="story__countdown" aria-label={`${st.countdown}, ${st.kicker.toLowerCase()}`}>
+          {st.countdown}
+        </span>
+      )}
+      {st.context && <p className="story__context">{st.context}</p>}
+      <div className="story__actions">
+        {(lead ? st.actions : st.actions.slice(0, 1)).map((a) =>
+          a.href ? (
+            <a key={a.label} className="story__action" href={a.href} target="_blank" rel="noopener noreferrer">
+              {a.label}
+            </a>
+          ) : (
+            <button key={a.label} type="button" className="story__action" onClick={() => a.section && onSection(a.section)}>
+              {a.label}
+            </button>
+          ),
+        )}
+      </div>
+      {st.source && (
+        <p className="story__source">
+          Source:{" "}
+          <a href={st.source.url} target="_blank" rel="noopener noreferrer">
+            {st.source.label}
+          </a>
+        </p>
+      )}
+    </article>
+  );
 }
 
 /** One way in: its kind, name, who runs it, where, and what the page says about pay, cost and timing. */
@@ -158,6 +197,34 @@ export default function ForYou({
   const anywhere = anywhereWays(profile, pathwaysData as Pathway[]).filter((w) => !openIds.has(w.id));
   const routes = routeGroups(profile, pathwaysData as Pathway[]);
   const [openRoute, setOpenRoute] = useState<Pathway["kind"] | null>(null);
+  // "Everything for you" starts closed and remembers the visitor's choice on this device.
+  const [allOpen, setAllOpen] = useState(false);
+  const [scrollTo, setScrollTo] = useState<ForYouSection | null>(null);
+  useEffect(() => {
+    try {
+      setAllOpen(localStorage.getItem("dcdash.everythingOpen") === "1");
+    } catch {
+      // storage blocked: stays closed
+    }
+  }, []);
+  const toggleAll = (open: boolean) => {
+    setAllOpen(open);
+    try {
+      localStorage.setItem("dcdash.everythingOpen", open ? "1" : "0");
+    } catch {
+      // storage blocked: still works for this visit
+    }
+  };
+  // A tile or story action opens "Everything for you" and scrolls to its section once it's shown.
+  useEffect(() => {
+    if (!scrollTo || !allOpen) return;
+    document.getElementById(`foryou-${scrollTo}`)?.scrollIntoView({ block: "start" });
+    setScrollTo(null);
+  }, [scrollTo, allOpen]);
+  const openSection = (section: ForYouSection) => {
+    toggleAll(true);
+    setScrollTo(section);
+  };
   const forPage = sitesForPage(profile, SITES);
   const near = forPage.list;
   const deal = dealFor(profile, SITES, localBenefits as LocalBenefit[], dataset.sources);
@@ -181,26 +248,21 @@ export default function ForYou({
   const area = place.city === "Near you" ? "Your area" : `${place.city} area`;
   const national = (snap?.feeds ?? []).filter((f) => f.careersUrl).slice(0, 12);
 
-  const share = yourShare({
-    radius: profile.radius,
-    city: place.city === "Near you" ? "your area" : place.city,
-    jobs: jobs ? { covered: jobs.covered, count: jobs.matches.length } : null,
-    openNow: open.length,
-    sitesWithin: forPage.within ? near.length : 0,
-    // With no site in range, only benefits to the visitor's own city count as theirs.
-    benefits: forPage.within ? deal.gets.length : deal.gets.filter((g) => g.where === place.city).length,
-    bill: bill.disputed.length
-      ? "disputed"
-      : bill.notDecided.length
-        ? "not_decided"
-        : bill.decided.length || deal.takesOn.some((t) => (t.topic === "power" || t.topic === "rates") && t.status === "disclosed")
-          ? "decided"
-          : "none",
-  });
-  const goTo = (section: ForYouSection) => (e: React.MouseEvent) => {
-    e.preventDefault();
-    document.getElementById(`foryou-${section}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+
+  const briefingInput: BriefingInput = {
+    profile,
+    jobs: snap ? snap.jobs : null,
+    pathways: pathwaysData as Pathway[],
+    votes: votesData as Vote[],
+    local: localBenefits as LocalBenefit[],
+    rules: cityRulesData as CityRule[],
+    regional: regionalData as RegionalFact[],
+    sites: SITES,
+    sources: dataset.sources,
   };
+  const brief = makeBriefing(briefingInput);
+  const tiles = shareTiles(briefingInput);
+  const todayLabel = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const primary = order.primary.filter((s) => gaps.show[s]);
   const also = order.also.filter((s) => gaps.show[s]);
 
@@ -562,12 +624,19 @@ export default function ForYou({
   return (
     <aside className="panel panel--left foryou" aria-label="Your page">
       <div className="panel__head">
-        <div>
-          <h2>{showDeal ? `${area}'s deal` : "Your page"}</h2>
-          <p className="muted">
-            {showDeal ? "What the area gets and what it takes on, from public records." : "From your answers. Nothing is hidden: the map and everything else are still here."}
-          </p>
-        </div>
+        {showDeal ? (
+          <div>
+            <h2>{area}&apos;s deal</h2>
+            <p className="muted">What the area gets and what it takes on, from public records.</p>
+          </div>
+        ) : (
+          <div className="briefing__head">
+            <h2>{brief.title}</h2>
+            <p className="muted">
+              {todayLabel} · {brief.count} {brief.count === 1 ? "thing" : "things"} for you
+            </p>
+          </div>
+        )}
         <button type="button" className="close" onClick={onClose} aria-label="Close your page">
           ×
         </button>
@@ -601,6 +670,11 @@ export default function ForYou({
                       {g.status && <span className="muted">{g.status}</span>}
                       {g.note && <span className="muted">{g.note}</span>}
                       {g.quote && <q className="quote">{g.quote}</q>}
+                      {g.quotes?.map((q) => (
+                        <q key={q} className="quote">
+                          {q}
+                        </q>
+                      ))}
                       {g.items && (
                         <ul className="package">
                           {g.items.map((i) => (
@@ -649,45 +723,68 @@ export default function ForYou({
           </>
         ) : (
           <>
-            <div className="chips foryou__chips">
-              {profileChips(profile).map((c) => (
-                <span key={c} className="chip chip--static">
-                  {c}
-                </span>
-              ))}
-              <button type="button" className="chip chip--edit" onClick={onEdit}>
-                Edit answers
-              </button>
-              <button type="button" className="chip chip--edit chip--quiet" onClick={onForget}>
-                Forget my answers
-              </button>
+            <div className="briefing">
+              {brief.note && <p className="briefing__note">{brief.note}</p>}
+              <StoryCard story={brief.lead} lead onSection={openSection} />
+              <div className="share-tiles" role="list" aria-label="Your share">
+                {tiles.map((t) => (
+                  <a
+                    key={t.label}
+                    role="listitem"
+                    className="share-tile"
+                    href={`#foryou-${t.section}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      openSection(t.section);
+                    }}
+                  >
+                    <span className="share-tile__value">{t.value}</span>
+                    <span className="share-tile__label">{t.label}</span>
+                  </a>
+                ))}
+              </div>
+              {brief.more.length > 0 && (
+                <div className="briefing__more">
+                  {brief.more.map((st) => (
+                    <StoryCard key={st.id} story={st} onSection={openSection} />
+                  ))}
+                </div>
+              )}
             </div>
-            <p className={`coverage coverage--${coverage.level}`}>
-              <strong>{coverage.label}</strong> <span>{coverage.detail}</span>
-            </p>
-            <p className="your-share">
-              <strong>{share.lead}</strong>{" "}
-              {share.parts.map((part, i) => (
-                <span key={part.section}>
-                  {i > 0 && " · "}
-                  {gaps.show[part.section] ? (
-                    <a href={`#foryou-${part.section}`} onClick={goTo(part.section)}>
-                      {part.text}
-                    </a>
-                  ) : (
-                    part.text
+            <div className="everything">
+              <button type="button" className="everything__toggle" aria-expanded={allOpen} aria-controls="foryou-everything" onClick={() => toggleAll(!allOpen)}>
+                <span>Everything for you</span>
+                <span aria-hidden="true">{allOpen ? "−" : "›"}</span>
+              </button>
+              {allOpen && (
+                <div id="foryou-everything" className="everything__body">
+                  <div className="chips foryou__chips">
+                    {profileChips(profile).map((c) => (
+                      <span key={c} className="chip chip--static">
+                        {c}
+                      </span>
+                    ))}
+                    <button type="button" className="chip chip--edit" onClick={onEdit}>
+                      Edit answers
+                    </button>
+                    <button type="button" className="chip chip--edit chip--quiet" onClick={onForget}>
+                      Forget my answers
+                    </button>
+                  </div>
+                  <p className={`coverage coverage--${coverage.level}`}>
+                    <strong>{coverage.label}</strong> <span>{coverage.detail}</span>
+                  </p>
+                  {primary.map((x) => sections[x]())}
+                  {primary.length > 0 && also.length > 0 && <h2 className="foryou__also">Also near you</h2>}
+                  {also.map((x) => sections[x]())}
+                  {gaps.notOnRecord.length > 0 && (
+                    <p className="foryou__gaps">
+                      <strong>Not on record yet:</strong> {gaps.notOnRecord.join(", ")}. We add facts only when a public source states them.
+                    </p>
                   )}
-                </span>
-              ))}
-            </p>
-            {primary.map((s) => sections[s]())}
-            {primary.length > 0 && also.length > 0 && <h2 className="foryou__also">Also near you</h2>}
-            {also.map((s) => sections[s]())}
-            {gaps.notOnRecord.length > 0 && (
-              <p className="foryou__gaps">
-                <strong>Not on record yet:</strong> {gaps.notOnRecord.join(", ")}. We add facts only when a public source states them.
-              </p>
-            )}
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>

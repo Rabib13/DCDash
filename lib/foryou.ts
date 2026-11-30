@@ -119,6 +119,8 @@ export type DealItem = {
   source: { label: string; url: string } | null;
   more?: { label: string; url: string }[];
   items?: { label: string; amount: number; quote: string }[];
+  /** More quotes from the same source, e.g. a fund's grant size. */
+  quotes?: string[];
 };
 export type TakesOnItem = { site: string; siteId?: string; value: string; quote?: string; source?: { label: string; url: string } | null };
 export type TakesOn = { topic: "backup" | "water" | "power" | "rates"; label: string; status: "disclosed" | "not_disclosed"; items: TakesOnItem[] };
@@ -144,7 +146,7 @@ export function dealFor(
       .filter((s) => s.facts.community_benefits)
       .map((s) => {
         const f = s.facts.community_benefits!;
-        return { value: String(f.value), where: `${s.name}, ${s.city}`, siteId: s.id, quote: f.quote, note: f.note, items: f.items, source: factSource(s, f, sources) };
+        return { value: String(f.value), where: `${s.name}, ${s.city}`, siteId: s.id, quote: f.quote, quotes: f.quotes, note: f.note, items: f.items, source: factSource(s, f, sources) };
       }),
     ...local
       .filter((b) => cities.has(b.place))
@@ -152,6 +154,7 @@ export function dealFor(
         value: b.value,
         where: b.place,
         quote: b.quote,
+        quotes: b.quotes,
         status: b.status,
         source: { label: `${b.publisher}${b.published ? `, ${b.published}` : ""}`, url: b.url },
         more: b.more?.map((m) => ({ label: `${m.publisher}, ${m.published}`, url: m.url })),
@@ -494,7 +497,8 @@ export function openNow(p: Profile, pathways: Pathway[], now: Date = new Date())
   const today = now.toISOString().slice(0, 10);
   const reachable = new Set([...trainingFor(p, pathways).map((w) => w.item.id), ...anywhereWays(p, pathways).map((w) => w.id)]);
   return pathways
-    .filter((w) => reachable.has(w.id))
+    // Veterans' programs are offered as open now only to veterans.
+    .filter((w) => reachable.has(w.id) && (w.kind !== "veterans" || p.situation === "veteran"))
     .flatMap((item) => {
       const d = statusDate(item.status);
       return d && d.date >= today ? [{ item, ...d }] : [];

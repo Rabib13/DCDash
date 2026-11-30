@@ -2214,12 +2214,16 @@
           "note": "per Compute Atlas"
         },
         "community_benefits": {
-          "value": "$500,000 toward the Highway 92 interchange and about $50,000 for Clawiter Road bike lanes, plus public art",
+          "value": "$500,000 for transportation projects near the SR-92/Clawiter/Eden Landing interchange, $49,400 for bicycle projects on Clawiter Road, and public art worth 0.33% of construction costs",
           "sources": [
             "hayward-exchange92-conditions"
           ],
-          "quote": "Applicant shall make a financial contribution of $500,000.00 to the City of Hayward Public Works Department to fund future transportation improvements",
-          "note": "Conditions of approval from February 2021. Public art is set at 0.33% of construction cost"
+          "quote": "Applicant shall make a financial contribution of $500,000.00 to the City of Hayward Public Works Department to fund future transportation improvements/projects at and within the vicinity of the State Route 92/Clawiter Road/Eden Landing Road interchange.",
+          "note": "Conditions of Approval from February 2021 (Clawiter Road Industrial Project, 25800 Clawiter Road, Application 201906718): Condition 81 ($500,000), Condition 80 ($49,400) and Condition 22 (public art). Besides standard park impact fees (Condition 25), these are the only payments in the conditions.",
+          "quotes": [
+            "Applicant shall make a financial contribution of $49,400.00 to the City of Hayward Public Works Department to fund future bicycle improvements/projects along Clawiter Road as identified in the City's 2020 Bicycle and Pedestrian Master Plan.",
+            "Applicant shall be required to allocate one third of one percent (0.33%) of the construction costs of the relevant building permit construction costs for acquisition and installation of Art in the development project."
+          ]
         }
       }
     },

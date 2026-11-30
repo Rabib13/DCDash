@@ -250,6 +250,8 @@ export function checkData(data) {
         errors.push(`${where}.${name}: upTo must be a number above value`);
       // Job counts are plans in a filing: a number, in the filing's own words, from a dated document.
       if (JOB_COUNT_FACTS.has(name) && typeof fact.value !== "number") errors.push(`${where}.${name}: must be a number`);
+      if (fact.quotes !== undefined && (!Array.isArray(fact.quotes) || fact.quotes.some((q) => typeof q !== "string" || !q)))
+        errors.push(`${where}.${name}: quotes must be a list of quotes`);
       // A package's line items, each in the document's own words with its dollar amount.
       for (const [i, item] of (fact.items ?? []).entries())
         if (!item?.label || typeof item.amount !== "number" || !item.quote) errors.push(`${where}.${name}: item ${i + 1} needs a label, a dollar amount and a quote`);

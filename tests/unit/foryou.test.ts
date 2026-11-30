@@ -486,7 +486,11 @@ describe("Ways in: Open now", () => {
   });
 
   it("only lists local programs within reach, plus programs with no fixed place", () => {
-    expect(openNow(me({ place: abilene }), all, nov29).map((o) => o.item.id)).toEqual(["microsoft-mssa"]);
+    expect(openNow(me({ place: abilene, situation: "veteran" }), all, nov29).map((o) => o.item.id)).toEqual(["microsoft-mssa"]);
+  });
+
+  it("offers veterans' programs as open now only to veterans", () => {
+    expect(openNow(me({ place: sf, radius: 30 }), all, nov29).map((o) => o.item.id)).not.toContain("microsoft-mssa");
   });
 });
 

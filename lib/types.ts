@@ -25,6 +25,8 @@ export type Fact = {
   /** Exact words from the source, when the value is a paraphrase or a number. */
   quote?: string;
   note?: string;
+  /** More quotes from the same sources, e.g. one per condition of approval. */
+  quotes?: string[];
   /** A package's line items, each quoted from the document with its dollar amount. */
   items?: { label: string; amount: number; quote: string }[];
 };

@@ -5,8 +5,11 @@ const BLANK_STYLE = { version: 8, sources: {}, layers: [{ id: "bg", type: "backg
 // These tests are about a first visit, so they start with nothing saved in the browser.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-async function visit(page: Page, path = "/") {
+// Most tests check sections inside "Everything for you", so they start with it open (the page remembers that choice).
+// Briefing tests pass { collapsed: true } to see a first visit's closed state.
+async function visit(page: Page, path = "/", opts: { collapsed?: boolean } = {}) {
   const errors: string[] = [];
+  await page.addInitScript((open) => localStorage.setItem("dcdash.everythingOpen", open), opts.collapsed ? "0" : "1");
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("https://tiles.openfreemap.org/**", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(BLANK_STYLE) }));
   await page.context().route(/^https:\/\/(?!tiles\.openfreemap\.org)/, (r) => r.fulfill({ contentType: "text/html", body: "<h1>external page</h1>" }));
@@ -51,7 +54,7 @@ test("the answers build the visitor's page: their chips, their sections first, a
   await expect(mine).toBeVisible();
   await expect(mine.getByText("Hayward, CA · 30 mi")).toBeVisible();
   await expect(mine.getByText("Full coverage here")).toBeVisible();
-  const headings = await mine.getByRole("heading", { level: 3 }).allTextContents();
+  const headings = await mine.locator(".everything__body").getByRole("heading", { level: 3 }).allTextContents();
   expect(headings.slice(0, 2)).toEqual(["Jobs that fit you", "Ways in near you"]);
   expect(headings).toContain("Hayward area's deal");
   // A high-school graduate who wants electrical work sees the electrician job, not the engineer job.
@@ -76,7 +79,7 @@ test("the city's deal opens from the visitor's page with what the area gets and 
   await visit(page);
   await answerSetup(page);
   const mine = page.getByRole("complementary", { name: "Your page" });
-  await mine.getByRole("button", { name: "See the deal" }).click();
+  await mine.locator("#foryou-deal").getByRole("button", { name: "See the deal" }).click();
   await expect(mine.getByRole("heading", { name: "What the area gets" })).toBeVisible();
   await expect(mine.getByRole("heading", { name: "What the area takes on" })).toBeVisible();
   await expect(mine.getByText(/\$1\.5 million/).first()).toBeVisible();
@@ -199,7 +202,7 @@ test("closing a site opened from the deal goes back to the deal, and the map fra
   await visit(page);
   await answerSetup(page);
   const mine = page.getByRole("complementary", { name: "Your page" });
-  await mine.getByRole("button", { name: "See the deal" }).click();
+  await mine.locator("#foryou-deal").getByRole("button", { name: "See the deal" }).click();
   await mine.locator(".benefits__site").first().click();
   await expect(mine).toHaveCount(0);
   await page.getByRole("button", { name: /close/i }).first().click();
@@ -317,7 +320,7 @@ test("with nothing picked, jobs come first and there is no 'Also near you' headi
   await asVisitor(page, { cares: [] });
   await visit(page);
   const mine = page.getByRole("complementary", { name: "Your page" });
-  const headings = await mine.getByRole("heading", { level: 3 }).allTextContents();
+  const headings = await mine.locator(".everything__body").getByRole("heading", { level: 3 }).allTextContents();
   expect(headings[0]).toBe("Jobs that fit you");
   await expect(mine.getByRole("heading", { name: "Also near you" })).toHaveCount(0);
 });
@@ -644,7 +647,8 @@ test.describe("sourced facts on Your page", () => {
     await page.clock.setFixedTime(new Date("2026-11-29T12:00:00-08:00"));
     await asVisitor(page, { cares: ["money", "training"], place: HAYWARD, radius: 5 });
     await visit(page);
-    await expect(mine(page).locator(".ways-open")).not.toContainText("AWS InCommunities");
+    await expect(mine(page).locator(".ways-open", { hasText: "AWS InCommunities" })).toHaveCount(0);
+    await expect(mine(page).locator(".story", { hasText: /AWS InCommunities.*open/i })).toHaveCount(0);
     await section(page, "Hayward area's deal").getByRole("button", { name: "See the deal" }).click();
     await expect(mine(page)).toContainText("No 2025 or 2026 round found.");
     await expect(mine(page).getByRole("link", { name: /City of Hayward, 2024-10-08|City of Hayward, Oct/ }).first()).toBeVisible();
@@ -671,7 +675,7 @@ test("Hayward's deal lists SVY03A's nine quoted payments", async ({ page }) => {
   await asVisitor(page, { cares: ["money"], place: { label: "Hayward, CA", city: "Hayward", state: "CA", lat: 37.668, lon: -122.081 }, radius: 5 });
   await visit(page);
   const mine = page.getByRole("complementary", { name: "Your page" });
-  await mine.getByRole("button", { name: "See the deal" }).click();
+  await mine.locator("#foryou-deal").getByRole("button", { name: "See the deal" }).click();
   const pkg = mine.locator(".package").first();
   await expect(pkg.locator("li")).toHaveCount(9);
   await expect(pkg).toContainText("Gateway Marker Project: $300,000");
@@ -683,30 +687,10 @@ test.describe("Your share and next steps", () => {
   const HAYWARD = { label: "Hayward, CA", city: "Hayward", state: "CA", lat: 37.668, lon: -122.081 };
   const mine = (page: Page) => page.getByRole("complementary", { name: "Your page" });
 
-  test("Your share sums up the page in one line, before any section, each part linking to its section", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-11-29T12:00:00-08:00"));
-    await asVisitor(page, { cares: ["jobs"], place: HAYWARD, radius: 5 });
-    const errors = await visit(page);
-    const share = mine(page).locator(".your-share");
-    await expect(share).toContainText(/^Within 5 mi:/);
-    await expect(share).toContainText(/\d+ data centers?/);
-    await expect(share).toContainText(/documented benefits? to Hayward/);
-    await expect(share).toContainText("Your bill: effect disputed");
-    // It comes before the first section.
-    const before = await share.evaluate((el) => {
-      const first = el.parentElement!.querySelector(".foryou__section");
-      return first ? !!(el.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING) : false;
-    });
-    expect(before).toBe(true);
-    await share.getByRole("link", { name: "Your bill: effect disputed" }).click();
-    await expect(mine(page).getByRole("heading", { name: "Your electric bill" })).toBeInViewport();
-    expect(errors).toEqual([]);
-  });
-
-  test("zeros are said plainly", async ({ page }) => {
+  test("zeros are said plainly in the Your share tiles", async ({ page }) => {
     await asVisitor(page, { cares: ["jobs"], place: { label: "Vallejo, CA", city: "Vallejo", state: "CA", lat: 38.104, lon: -122.256 }, radius: 5 });
     await visit(page);
-    await expect(mine(page).locator(".your-share")).toContainText("No data centers on our map");
+    await expect(mine(page).locator(".share-tile", { hasText: "documented benefits" })).toContainText("None");
   });
 
   test("every program shown has a next step, from its own page or 'No dates posted'", async ({ page }) => {
@@ -726,5 +710,110 @@ test.describe("Your share and next steps", () => {
     const jobs = mine(page).locator(".joblist li");
     await expect(jobs.first()).toBeVisible();
     for (const li of await jobs.all()) await expect(li.locator(".next-step")).toContainText(/^Apply on .+'s site$/);
+  });
+});
+
+// Direction A, the briefing: a header, one lead story, two more, four Your share tiles, then "Everything for you".
+test.describe("briefing", () => {
+  const HAYWARD = { label: "Hayward, CA", city: "Hayward", state: "CA", lat: 37.668, lon: -122.081 };
+  const mine = (page: Page) => page.getByRole("complementary", { name: "Your page" });
+  const at = async (page: Page, when: string, profile: Record<string, unknown> = {}) => {
+    await page.clock.setFixedTime(new Date(when));
+    await asVisitor(page, { cares: ["jobs"], place: HAYWARD, radius: 15, ...profile });
+    return visit(page, "/", { collapsed: true });
+  };
+
+  test("a header names the city, today's date and how many things there are", async ({ page }) => {
+    const errors = await at(page, "2026-11-29T12:00:00-08:00");
+    const head = mine(page).locator(".briefing__head");
+    await expect(head.getByRole("heading", { name: "Your Hayward briefing" })).toBeVisible();
+    await expect(head).toContainText("Sunday, November 29");
+    await expect(head).toContainText(/\d+ things? for you/);
+    expect(errors).toEqual([]);
+  });
+
+  test("the lead is the soonest dated item, with a countdown, actions and a source", async ({ page }) => {
+    await at(page, "2026-11-29T12:00:00-08:00", { situation: "veteran" });
+    const lead = mine(page).getByRole("article", { name: /Microsoft Software & Systems Academy/ });
+    await expect(lead).toBeVisible();
+    await expect(lead.locator(".story__kicker")).toHaveText("DEADLINE · NOV 30");
+    await expect(lead.locator(".story__countdown")).toHaveText("Tomorrow");
+    await expect(lead.getByRole("link", { name: "See the program" })).toHaveAttribute("href", /^https:/);
+    await expect(lead.locator(".story__source a")).toHaveAttribute("href", /^https:/);
+  });
+
+  test("the lead changes once its date passes: on Dec 1, Hayward's vote leads", async ({ page }) => {
+    await at(page, "2026-12-01T00:30:00-08:00", { situation: "veteran" });
+    const lead = mine(page).locator(".story--lead");
+    await expect(lead).toContainText("Hayward City Council");
+    await expect(lead.locator(".story__countdown")).toHaveText("Today");
+    await expect(mine(page).locator(".story")).not.toContainText(["Microsoft Software"]);
+  });
+
+  test("someone who isn't a veteran doesn't get a veterans-only program as the headline", async ({ page }) => {
+    await at(page, "2026-11-29T12:00:00-08:00");
+    await expect(mine(page).locator(".story--lead")).toContainText("Hayward City Council");
+    await expect(mine(page).locator(".story")).not.toContainText(["Microsoft Software"]);
+  });
+
+  test("one lead and at most two more stories, every one with a source", async ({ page }) => {
+    await at(page, "2026-11-29T12:00:00-08:00", { radius: 5 });
+    await expect(mine(page).locator(".story--lead")).toHaveCount(1);
+    expect(await mine(page).locator(".story--more").count()).toBeLessThanOrEqual(2);
+    for (const s of await mine(page).locator(".story").all()) await expect(s.locator(".story__source a")).toHaveAttribute("href", /^https:/);
+  });
+
+  test("four Your share tiles, each opening its section", async ({ page }) => {
+    await at(page, "2026-11-29T12:00:00-08:00", { radius: 5 });
+    const tiles = mine(page).locator(".share-tile");
+    await expect(tiles).toHaveCount(4);
+    await expect(tiles.nth(3)).toContainText("Disputed");
+    await tiles.nth(3).click();
+    await expect(mine(page).getByRole("heading", { name: "Your electric bill" })).toBeInViewport();
+  });
+
+  test("Everything for you holds every section, collapsed until opened, and remembers it", async ({ page }) => {
+    await at(page, "2026-11-29T12:00:00-08:00", { radius: 5 });
+    const all = mine(page).getByRole("button", { name: /Everything for you/ });
+    await expect(all).toHaveAttribute("aria-expanded", "false");
+    await expect(mine(page).getByRole("heading", { name: "Ways in near you" })).toHaveCount(0);
+    await all.click();
+    await expect(all).toHaveAttribute("aria-expanded", "true");
+    for (const h of ["Jobs that fit you", "Ways in near you", "Hayward area's deal", "Data centers near you", "Your electric bill"]) {
+      await expect(mine(page).getByRole("heading", { name: h, exact: true }), h).toBeVisible();
+    }
+    expect(await page.evaluate(() => localStorage.getItem("dcdash.everythingOpen"))).toBe("1");
+  });
+
+  test("story actions work from the keyboard", async ({ page }) => {
+    await at(page, "2026-11-29T12:00:00-08:00", { situation: "veteran" });
+    const action = mine(page).locator(".story--lead").getByRole("link", { name: "See the program" });
+    await action.focus();
+    await expect(action).toBeFocused();
+    const tile = mine(page).locator(".share-tile").first();
+    await tile.focus();
+    await page.keyboard.press("Enter");
+    await expect(mine(page).getByRole("heading", { name: "Jobs that fit you" })).toBeInViewport();
+  });
+
+  test("outside the areas we've researched, the briefing says so and leads with a national program", async ({ page }) => {
+    await at(page, "2026-11-29T12:00:00-08:00", { place: { label: "Abilene, TX", city: "Abilene", state: "TX", lat: 32.449, lon: -99.733 } });
+    await expect(mine(page).locator(".briefing__note")).toContainText("haven't researched data centers near Abilene");
+    await expect(mine(page).locator(".story--lead .story__source a")).toHaveAttribute("href", /^https:/);
+  });
+
+  test("on a 390 px phone: no sideways scroll, the map stays visible, and the lead comes before Your share", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await at(page, "2026-11-29T12:00:00-08:00");
+    const sheet = mine(page);
+    await expect(sheet.locator(".story--lead")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const top = await sheet.evaluate((el) => el.getBoundingClientRect().top / window.innerHeight);
+    expect(top).toBeGreaterThanOrEqual(0.35);
+    const order = await sheet.evaluate((el) => {
+      const y = (sel: string) => el.querySelector(sel)!.getBoundingClientRect().top;
+      return y(".story--lead") < y(".share-tiles") && y(".share-tiles") < y(".briefing__more");
+    });
+    expect(order).toBe(true);
   });
 });

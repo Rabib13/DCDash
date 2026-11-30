@@ -39,6 +39,12 @@ describe("checkData", () => {
     expect(checkData(real)).toEqual([]);
   });
 
+  it("takes extra quotes on a fact only as a list of non-empty strings", () => {
+    const withQuotes = (quotes: unknown) => (d: Data) => ((d.sites[0].facts as Record<string, Record<string, unknown>>).operator.quotes = quotes);
+    expect(errorsFor(withQuotes(["Condition 80: …"]))).toEqual([]);
+    expect(errorsFor(withQuotes([""])).join()).toMatch(/quotes must be a list of quotes/);
+  });
+
   it("needs a quote and a dollar amount for each line item of a benefits package", () => {
     const withItems = (items: unknown) => (d: Data) => ((d.sites[0].facts as Record<string, Record<string, unknown>>).operator.items = items);
     expect(errorsFor(withItems([{ label: "Park", amount: 200000, quote: "La Vista Park ($200,000)" }]))).toEqual([]);
