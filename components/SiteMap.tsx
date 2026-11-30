@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { dataset, MAP_BOUNDS, onMap, runBy, siteBounds, sitePosition, stageGroup, STAGE_LABEL, type Section } from "@/lib/sites";
+import { dataset, onMap, runBy, siteBounds, sitePosition, stageGroup, STAGE_LABEL, type Section } from "@/lib/sites";
 import type { Site } from "@/lib/types";
 import { spreadApart } from "@/lib/layout";
 import { CATEGORY_LABEL, citiesWithin, type Category } from "@/lib/jobfeeds";
@@ -16,7 +16,7 @@ import BuildoutBanner from "./BuildoutBanner";
 import ForYou from "./ForYou";
 import Setup from "./Setup";
 import { clearProfile, loadProfile, markSkipped, saveProfile, shouldShowSetup, type Profile } from "@/lib/profile";
-import { circleAround, coverageFor } from "@/lib/places";
+import { circleAround } from "@/lib/places";
 import JobsPanel from "./JobsPanel";
 import SitePanel from "./SitePanel";
 
@@ -120,10 +120,7 @@ export default function SiteMap() {
       style: MAP_STYLE,
       bounds: siteBounds(SITES),
       fitBoundsOptions: { padding: 80 },
-      maxBounds: [
-        [MAP_BOUNDS[0][0] - 1, MAP_BOUNDS[0][1] - 1],
-        [MAP_BOUNDS[1][0] + 1, MAP_BOUNDS[1][1] + 1],
-      ],
+      // Not held to the Bay Area: it opens on the sites, and anyone can pan to their own part of the country.
       attributionControl: { compact: true },
     });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
@@ -207,8 +204,6 @@ export default function SiteMap() {
     const m = map.current;
     const place = profile?.place;
     if (!m || !mapLoaded || !showingMine || !place) return;
-    // The map starts held to the Bay Area, where our sites are; a visitor elsewhere needs to see their own town.
-    if (coverageFor(place).level !== "full") m.setMaxBounds(null);
     const phone = window.innerWidth <= 640;
     const sheet = document.querySelector(".foryou")?.getBoundingClientRect().height ?? window.innerHeight * 0.55;
     const padding = phone ? { top: 110, bottom: sheet + 16, left: 24, right: 24 } : { top: 80, bottom: 60, left: 480, right: 60 };

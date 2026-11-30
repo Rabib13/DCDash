@@ -1,0 +1,9 @@
+[
+  {
+    "id": "bay-area",
+    "name": "San Francisco Bay Area",
+    "bounds": [[-122.75, 36.95], [-121.45, 38.5]],
+    "coverage": "full",
+    "checked": "2026-11-30"
+  }
+]

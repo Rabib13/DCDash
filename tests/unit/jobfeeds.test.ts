@@ -204,6 +204,25 @@ describe("fetchFeeds", () => {
     expect(snap.feeds).toEqual([{ employer: "Green Co", careersUrl: "https://green.example/careers", ok: true, count: 1, refreshedAt: NOW.toISOString() }]);
   });
 
+  it("keeps US jobs outside the Bay Area too, in their own list with their place, when it can place them", async () => {
+    const fetchImpl = fakeFetch({
+      "https://boards-api.greenhouse.io/v1/boards/greenco/jobs": {
+        jobs: [
+          { id: 1, title: "Data Center Technician", absolute_url: "https://g.example/1", location: { name: "Santa Clara, CA" } },
+          { id: 2, title: "Data Center Technician", absolute_url: "https://g.example/2", location: { name: "Ashburn, VA" } },
+          { id: 3, title: "Data Center Technician", absolute_url: "https://g.example/3", location: { name: "Dublin, Ireland" } },
+        ],
+      },
+    });
+    const ashburn = { label: "Ashburn, VA", city: "Ashburn", state: "VA", lat: 39.044, lon: -77.487 };
+    const snap = await fetchFeeds([GH], { fetchImpl, now: NOW, locate: (t) => (/Ashburn/.test(t) ? ashburn : null) });
+    expect(snap.jobs.map((j) => j.url)).toEqual(["https://g.example/1"]);
+    expect(snap.national?.map((j) => j.url)).toEqual(["https://g.example/2"]);
+    expect(snap.national?.[0].place).toEqual({ city: "Ashburn", state: "VA", lat: 39.044, lon: -77.487 });
+    expect(snap.feeds[0].count).toBe(1);
+    expect(snap.feeds[0].nationalCount).toBe(1);
+  });
+
   it("marks a failed feed and keeps its last good jobs, labeled with when they were last refreshed", async () => {
     const previous: JobsSnapshot = {
       fetchedAt: "2026-11-26T18:00:00Z",
@@ -480,14 +499,33 @@ describe("Amazon, against a real amazon.jobs response", () => {
     });
   });
 
-  it("searches California for the feed's query and pages by 100", async () => {
-    const url = "https://www.amazon.jobs/en/search.json?base_query=data+center&normalized_state_name%5B%5D=California&result_limit=100&offset=0";
+  it("searches the whole US for the feed's query and pages by 100", async () => {
+    const url = "https://www.amazon.jobs/en/search.json?base_query=data+center&normalized_country_code%5B%5D=USA&result_limit=100&offset=0";
     const snap = await fetchFeeds([{ employer: "Amazon Web Services", kind: "amazon", board: "data center", careersUrl: "https://www.amazon.jobs/" }], {
       fetchImpl: fakeFetch({ [url]: sample("amazon-search.json") }),
       now: NOW,
       sleep: noWait,
     });
     expect(snap.jobs.map((j) => j.title)).toEqual(["Data Center Program Manager"]);
+  });
+});
+
+describe("Amazon paging across the US", () => {
+  it("reads up to 3,000 postings, pausing between pages so the board isn't hammered", async () => {
+    const pages: string[] = [];
+    const pauses: number[] = [];
+    const fetchImpl = (async (u: string) => {
+      pages.push(u);
+      return { ok: true, status: 200, json: async () => ({ hits: 2817, jobs: [] }), text: async () => "" };
+    }) as unknown as Parameters<typeof fetchFeeds>[1] extends infer O ? O extends { fetchImpl?: infer F } ? F : never : never;
+    await fetchFeeds([{ employer: "Amazon Web Services", kind: "amazon", board: "data center", careersUrl: "https://www.amazon.jobs/" }], {
+      fetchImpl,
+      now: NOW,
+      sleep: async (ms) => void pauses.push(ms),
+    });
+    expect(pages).toHaveLength(29);
+    expect(pages.at(-1)).toContain("offset=2800");
+    expect(pauses.filter((ms) => ms > 0).length).toBeGreaterThanOrEqual(28);
   });
 });
 

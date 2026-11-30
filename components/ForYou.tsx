@@ -189,7 +189,9 @@ export default function ForYou({
 }) {
   const place = profile.place!;
   const order = sectionOrder(profile);
-  const jobs = snap ? jobsFor(profile, snap.jobs) : null;
+  // Bay Area jobs and jobs elsewhere in the US, together.
+  const allJobs = snap ? [...snap.jobs, ...(snap.national ?? [])] : null;
+  const jobs = allJobs ? jobsFor(profile, allJobs) : null;
   const training = waysFor(profile, pathwaysData as Pathway[]);
   const open = openNow(profile, pathwaysData as Pathway[]);
   const openIds = new Set(open.map((o) => o.item.id));
@@ -251,7 +253,7 @@ export default function ForYou({
 
   const briefingInput: BriefingInput = {
     profile,
-    jobs: snap ? snap.jobs : null,
+    jobs: allJobs,
     pathways: pathwaysData as Pathway[],
     votes: votesData as Vote[],
     local: localBenefits as LocalBenefit[],
@@ -317,7 +319,7 @@ export default function ForYou({
                         {job.title}
                       </a>
                       <span className="muted">
-                        {job.employer} · {job.city} · {miles(m)}
+                        {job.employer} · {job.city ?? (job.place ? `${job.place.city}, ${job.place.state}` : job.location)} · {miles(m)}
                       </span>
                       <span className={`level level--${level}`}>{LEVEL_LABEL[level]}</span>
                       <span className="next-step">Apply on {job.employer}&apos;s site</span>
@@ -336,7 +338,7 @@ export default function ForYou({
                     {job.title}
                   </a>
                   <span className="muted">
-                    {job.employer} · {job.city} · {miles(m)}
+                    {job.employer} · {job.city ?? (job.place ? `${job.place.city}, ${job.place.state}` : job.location)} · {miles(m)}
                   </span>
                   <span className={`level level--${level}`}>{LEVEL_LABEL[level]}</span>
                   <span className="next-step">Apply on {job.employer}&apos;s site</span>

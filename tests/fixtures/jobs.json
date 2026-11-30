@@ -6,7 +6,8 @@
       "careersUrl": "https://careers.digitalrealty.example/",
       "ok": true,
       "count": 4,
-      "refreshedAt": "2026-11-27T16:00:00Z"
+      "refreshedAt": "2026-11-27T16:00:00Z",
+      "nationalCount": 2
     },
     {
       "employer": "Equinix",
@@ -133,6 +134,40 @@
       "url": "https://careers.equinix.example/job/3",
       "category": "operations",
       "alsoElsewhere": true
+    }
+  ],
+  "national": [
+    {
+      "id": "dlr-va-1",
+      "employer": "Digital Realty",
+      "title": "Critical Facilities Technician",
+      "location": "Ashburn, VA",
+      "city": null,
+      "url": "https://careers.digitalrealty.example/job/va1",
+      "posted": "2026-11-21",
+      "category": "facilities",
+      "place": {
+        "city": "Ashburn",
+        "state": "VA",
+        "lat": 39.0438,
+        "lon": -77.4874
+      }
+    },
+    {
+      "id": "dlr-tx-1",
+      "employer": "Digital Realty",
+      "title": "Data Center Technician",
+      "location": "Dallas, TX",
+      "city": null,
+      "url": "https://careers.digitalrealty.example/job/tx1",
+      "posted": "2026-11-19",
+      "category": "operations",
+      "place": {
+        "city": "Dallas",
+        "state": "TX",
+        "lat": 32.7935,
+        "lon": -96.7667
+      }
     }
   ]
 }

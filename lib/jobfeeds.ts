@@ -73,6 +73,8 @@ export type Job = {
   category: Category;
   /** The posting also lists places outside the Bay Area, so it may not be based here. */
   alsoElsewhere?: boolean;
+  /** Where in the US the job is, from the national town list. Set for jobs outside the Bay Area. */
+  place?: { city: string; state: string; lat: number; lon: number };
 };
 
 export type FeedStatus = {
@@ -85,6 +87,8 @@ export type FeedStatus = {
   linkOnly?: boolean;
   /** Bay Area jobs listed for this employer. */
   count: number;
+  /** Jobs elsewhere in the US listed for this employer, when the reader could place them. */
+  nationalCount?: number;
   /** When this employer's jobs were last read successfully. */
   refreshedAt?: string;
   error?: string;
@@ -94,6 +98,8 @@ export type JobsSnapshot = {
   fetchedAt: string;
   feeds: FeedStatus[];
   jobs: Job[];
+  /** Jobs elsewhere in the US, each with its place. Kept apart so the Bay Area map and counts stay as they are. */
+  national?: Job[];
   /** True while the first read of the job boards is still running, so the list is incomplete. */
   refreshing?: boolean;
 };
@@ -406,8 +412,10 @@ async function readFeed(feed: FeedConfig, ctx: Ctx): Promise<Job[]> {
     }
     case "amazon": {
       const out: Job[] = [];
-      for (let offset = 0; offset < 1000; offset += 100) {
-        const q = new URLSearchParams({ base_query: feed.board, "normalized_state_name[]": "California", result_limit: "100", offset: String(offset) });
+      // The whole US: Bay Area jobs go on the map, the rest are placed on the national town list.
+      for (let offset = 0; offset < AMAZON_MAX; offset += 100) {
+        if (offset > 0) await ctx.sleep(AMAZON_PAUSE_MS);
+        const q = new URLSearchParams({ base_query: feed.board, "normalized_country_code[]": "USA", result_limit: "100", offset: String(offset) });
         const body = await getJson(ctx, `https://www.amazon.jobs/en/search.json?${q}`);
         out.push(...parseAmazon(feed.employer, body));
         if (offset + 100 >= (body?.hits ?? 0)) break;
@@ -440,6 +448,10 @@ async function readFeed(feed: FeedConfig, ctx: Ctx): Promise<Job[]> {
   }
 }
 
+/** Amazon's US search: at most this many postings, with a pause between pages so the board isn't hammered. */
+const AMAZON_MAX = 3000;
+const AMAZON_PAUSE_MS = 400;
+
 /** A failed feed's last good jobs are shown for at most this long, then dropped. */
 export const KEEP_FAILED_MS = 7 * 24 * 3600_000;
 
@@ -452,12 +464,15 @@ export async function fetchFeeds(
     previous,
     onProgress,
     sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+    locate,
   }: {
     fetchImpl?: FetchLike;
     now?: Date;
     previous?: JobsSnapshot;
     onProgress?: (partial: JobsSnapshot) => void;
     sleep?: (ms: number) => Promise<void>;
+    /** Places a job's location text on the national town list; jobs it places outside the Bay Area are kept too. */
+    locate?: (location: string) => { city: string; state: string; lat: number; lon: number } | null;
   } = {},
 ): Promise<JobsSnapshot> {
   const ctx: Ctx = { fetchImpl, sleep, now };
@@ -475,16 +490,23 @@ export async function fetchFeeds(
   function combine(rs: { status: FeedStatus; jobs: Job[] }[]): JobsSnapshot {
     const seen = new Set<string>();
     const jobs: Job[] = [];
+    const national: Job[] = [];
     for (const r of rs) {
       r.status.count = 0;
+      if (locate) r.status.nationalCount = 0;
       for (const j of r.jobs) {
         if (seen.has(j.url)) continue;
         seen.add(j.url);
-        jobs.push(j);
-        r.status.count++;
+        if (j.city !== null) {
+          jobs.push(j);
+          r.status.count++;
+        } else if (j.place) {
+          national.push(j);
+          r.status.nationalCount = (r.status.nationalCount ?? 0) + 1;
+        }
       }
     }
-    return { fetchedAt: now.toISOString(), feeds: rs.map((r) => r.status), jobs };
+    return { fetchedAt: now.toISOString(), feeds: rs.map((r) => r.status), jobs, ...(locate ? { national } : {}) };
   }
 
   async function readOne(feed: FeedConfig): Promise<{ status: FeedStatus; jobs: Job[] }> {
@@ -496,14 +518,20 @@ export async function fetchFeeds(
       try {
         const only = feed.titleFilter ? new RegExp(feed.titleFilter, "i") : null;
         const not = feed.titleExclude ? new RegExp(feed.titleExclude, "i") : null;
-        const jobs = (await readFeed(feed, ctx)).filter((j) => j.city !== null && (!only || only.test(j.title)) && (!not || !not.test(j.title)));
+        const jobs = (await readFeed(feed, ctx))
+          .map((j) => {
+            if (j.city !== null || !locate) return j;
+            const p = locate(j.location);
+            return p ? { ...j, place: { city: p.city, state: p.state, lat: p.lat, lon: p.lon } } : j;
+          })
+          .filter((j) => (j.city !== null || j.place) && (!only || only.test(j.title)) && (!not || !not.test(j.title)));
         const status: FeedStatus = { employer: feed.employer, careersUrl: feed.careersUrl, ok: true, count: 0, refreshedAt: now.toISOString() };
         if (feed.aliases?.length) status.aliases = feed.aliases;
         return { status, jobs };
       } catch (e) {
         const before = previous?.feeds.find((f) => f.employer === feed.employer);
         const fresh = before?.refreshedAt && now.getTime() - Date.parse(before.refreshedAt) <= KEEP_FAILED_MS;
-        const jobs = fresh ? (previous?.jobs ?? []).filter((j) => j.employer === feed.employer) : [];
+        const jobs = fresh ? [...(previous?.jobs ?? []), ...(previous?.national ?? [])].filter((j) => j.employer === feed.employer) : [];
         const status: FeedStatus = { employer: feed.employer, careersUrl: feed.careersUrl, ok: false, count: 0, error: (e as Error).message };
         if (feed.aliases?.length) status.aliases = feed.aliases;
         if (fresh) status.refreshedAt = before?.refreshedAt;

@@ -35,6 +35,8 @@ export type Site = {
   id: string;
   name: string;
   city: string;
+  /** No state means California. */
+  state?: string;
   /** Null until a source gives an address. The map then shows the city center, marked approximate. */
   location: { lat: number | null; lon: number | null; precision: "address" | "city" };
   stage: Stage;
@@ -74,6 +76,10 @@ export type Pathway = {
   name: string;
   provider: string;
   /** "company" is run by an employer; "workforce" is a job center or workforce board that pays for training. */
+  /** Outside California: the program's state and coordinates. No state means a Bay Area city. */
+  state?: string;
+  lat?: number;
+  lon?: number;
   kind: "apprenticeship" | "pre-apprenticeship" | "college" | "training" | "certificate" | "company" | "veterans" | "workforce";
   city: string;
   /** The program's own page. */

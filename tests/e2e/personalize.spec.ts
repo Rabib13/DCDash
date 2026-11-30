@@ -846,3 +846,36 @@ test.describe("briefing", () => {
     expect(order).toBe(true);
   });
 });
+
+// Nationwide, phase 1: jobs everywhere in the US.
+test.describe("nationwide jobs", () => {
+  const mine = (page: Page) => page.getByRole("complementary", { name: "Your page" });
+  test("someone in Ashburn, VA sees a local opening, with where it is", async ({ page }) => {
+    await asVisitor(page, { cares: ["jobs"], place: { label: "Ashburn, VA", city: "Ashburn", state: "VA", lat: 39.0438, lon: -77.4874 }, radius: 15 });
+    await visit(page);
+    const jobs = mine(page).locator("#foryou-jobs");
+    await expect(jobs.getByRole("link", { name: "Critical Facilities Technician" })).toBeVisible();
+    await expect(jobs).toContainText("Digital Realty · Ashburn, VA");
+    await expect(jobs).not.toContainText("Data Center Technician");
+    await expect(mine(page).locator(".share-tile").first()).toContainText("1");
+  });
+
+  test("the Bay Area map counts stay Bay Area only", async ({ page }) => {
+    await asVisitor(page, { cares: ["jobs"] });
+    await visit(page);
+    const fixtureBay = 9;
+    await expect(page.getByRole("button", { name: `Jobs · ${fixtureBay} open` }).or(page.getByRole("button", { name: /^Jobs · \d+ open$/ }))).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Jobs · 11 open$/ })).toHaveCount(0);
+  });
+});
+
+test("the map isn't locked to the Bay Area: anyone can pan to their own part of the country", async ({ page }) => {
+  await visit(page);
+  await setup(page).getByRole("button", { name: "Skip, just show the map" }).click();
+  await expect.poll(() =>
+    page.evaluate(() => {
+      const m = (window as unknown as { __dcMap?: { getMaxBounds: () => unknown } }).__dcMap;
+      return m ? m.getMaxBounds() : "no map yet";
+    }),
+  ).toBeNull();
+});

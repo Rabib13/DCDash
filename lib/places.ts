@@ -1,5 +1,5 @@
 /** Places a visitor can pick, distances between points, and how much we know about each area. */
-import { MAP_BOUNDS } from "./sites";
+import regionsData from "@/data/regions.json";
 import type { Place, Radius } from "./profile";
 
 export type PlaceRecord = Place;
@@ -106,15 +106,70 @@ export function nearby<T extends Point>(home: Place, things: T[], radius: Radius
 export type Coverage = { level: "full" | "partial" | "early"; label: string; detail: string };
 
 /** Full where we have researched sites, filings and city deals (the Bay Area today); early everywhere else. */
-export function coverageFor(place: Place): Coverage {
-  const [[w, s], [e, n]] = MAP_BOUNDS;
-  if (place.lon >= w && place.lon <= e && place.lat >= s && place.lat <= n) {
+export type Region = { id: string; name: string; bounds: [[number, number], [number, number]]; coverage: "full"; checked?: string };
+const REGIONS = regionsData as Region[];
+
+/** The researched region a place is in (data/regions.json), or null. Regions are added as their facts are sourced. */
+export function regionFor(place: Pick<Place, "lat" | "lon">, regions: Region[] = REGIONS): Region | null {
+  return regions.find(({ bounds: [[w, s], [e, n]] }) => place.lon >= w && place.lon <= e && place.lat >= s && place.lat <= n) ?? null;
+}
+
+export function coverageFor(place: Place, regions: Region[] = REGIONS): Coverage {
+  if (regionFor(place, regions)) {
     return { level: "full", label: "Full coverage here", detail: "Data centers, open jobs, training and city deals, each with its source." };
   }
   return {
     level: "early",
     label: "Early coverage here",
     detail:
-      "We haven't researched the data centers near you yet. You can still find national training programs and the big employers' job boards. Sites and city deals are added region by region.",
+      "We haven't researched the data centers near you yet. Open jobs near you and national training programs are here; sites and city deals are added region by region.",
   };
+}
+
+const STATE_CODE: Record<string, string> = {
+  alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA", colorado: "CO", connecticut: "CT", delaware: "DE",
+  "district of columbia": "DC", florida: "FL", georgia: "GA", hawaii: "HI", idaho: "ID", illinois: "IL", indiana: "IN", iowa: "IA",
+  kansas: "KS", kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD", massachusetts: "MA", michigan: "MI", minnesota: "MN",
+  mississippi: "MS", missouri: "MO", montana: "MT", nebraska: "NE", nevada: "NV", "new hampshire": "NH", "new jersey": "NJ",
+  "new mexico": "NM", "new york": "NY", "north carolina": "NC", "north dakota": "ND", ohio: "OH", oklahoma: "OK", oregon: "OR",
+  pennsylvania: "PA", "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", tennessee: "TN", texas: "TX", utah: "UT",
+  vermont: "VT", virginia: "VA", washington: "WA", "west virginia": "WV", wisconsin: "WI", wyoming: "WY", "puerto rico": "PR",
+};
+const CODES = new Set(Object.values(STATE_CODE));
+const stateOf = (s: string): string | null => {
+  const t = s.trim().toLowerCase().replace(/\./g, "");
+  if (t.length === 2 && CODES.has(t.toUpperCase())) return t.toUpperCase();
+  return STATE_CODE[t] ?? null;
+};
+const COUNTRY = /^(us|usa|united states( of america)?)$/i;
+
+export type PlaceIndex = Map<string, PlaceRecord>;
+
+/** Towns by "city, st" (lower case), for placing location text. ZIP entries are left out. */
+export function placeIndex(places: PlaceRecord[]): PlaceIndex {
+  const m: PlaceIndex = new Map();
+  for (const p of places) if (!p.zip && !m.has(fold(`${p.city}, ${p.state}`))) m.set(fold(`${p.city}, ${p.state}`), p);
+  return m;
+}
+
+/**
+ * A US town from a job board's location text: "Ashburn, VA", "Ashburn, Virginia, United States", "US-VA-Ashburn" or
+ * "US, VA, Ashburn". The first place listed wins. A city with no state, or outside the US, isn't guessed.
+ */
+export function usPlace(location: string, index: PlaceIndex): PlaceRecord | null {
+  for (const segment of (location ?? "").split(/[;|]|\s\/\s/)) {
+    const parts = segment
+      .split(/,|(?<=^us)-|(?<=^[a-z]{2}-[a-z]{2})-/i)
+      .map((s) => s.trim())
+      .filter((s) => s && !COUNTRY.test(s));
+    if (parts.length < 2) continue;
+    // "City, ST" or "ST, City" (after a leading "US").
+    for (const [cityPart, statePart] of [[parts[0], parts[1]], [parts[parts.length - 1], parts[parts.length - 2]]]) {
+      const st = stateOf(statePart);
+      if (!st) continue;
+      const hit = index.get(fold(`${cityPart}, ${st}`));
+      if (hit) return hit;
+    }
+  }
+  return null;
 }
