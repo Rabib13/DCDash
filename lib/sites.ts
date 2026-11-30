@@ -35,7 +35,7 @@ export function stageGroup(stage: Stage): "operating" | "building" | "planned" {
 }
 
 /** Sites larger than this (MW) go on the map even without AI evidence. Matches scripts/check-data.mjs. */
-export const MIN_MW = 20;
+export const MIN_MW = 5;
 
 /** Who runs the site, else who owns it, for the marker and card header. */
 export function runBy(site: Site): { label: string; name: string } | null {
@@ -103,6 +103,9 @@ export const CITY_CENTER: Record<string, [number, number]> = {
   "Santa Rosa": [-122.714, 38.44],
   Brisbane: [-122.4, 37.681],
   Burlingame: [-122.366, 37.584],
+  // Cities with training programs.
+  Martinez: [-122.134, 38.019],
+  "Pleasant Hill": [-122.061, 37.948],
 };
 
 /**

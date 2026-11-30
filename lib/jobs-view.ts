@@ -12,9 +12,11 @@ export const REFRESH_HOURS = 6;
 export const NEAR_MILES = 10;
 
 /** At most one of `city` (that city only) and `near` (within NEAR_MILES of it) is set. */
-export type JobsView = { role: string; employer: string; city: string; near: string; tab: "" | "ways" | "community" };
+/** `way` narrows the Ways in tab to one kind of program, e.g. "pre-apprenticeship". */
+export type JobsView = { role: string; employer: string; city: string; near: string; tab: "" | "ways" | "community"; way: string };
 
-export const EMPTY_VIEW: JobsView = { role: "", employer: "", city: "", near: "", tab: "" };
+export const EMPTY_VIEW: JobsView = { role: "", employer: "", city: "", near: "", tab: "", way: "" };
+const WAY_KINDS = new Set(["apprenticeship", "pre-apprenticeship", "college", "training", "certificate", "company", "veterans", "workforce"]);
 
 /** One color per role type, used for the rings on the map and the dots by each filter. */
 export const CATEGORY_COLOR: Record<Category, string> = {
@@ -42,6 +44,7 @@ export function parseJobsView(search: string): JobsView | null {
     city,
     near: city ? "" : q.get("near") ?? "",
     tab: q.get("tab") === "ways" || q.get("tab") === "community" ? (q.get("tab") as JobsView["tab"]) : "",
+    way: WAY_KINDS.has(q.get("way") ?? "") ? q.get("way")! : "",
   };
 }
 
@@ -49,7 +52,7 @@ export function parseJobsView(search: string): JobsView | null {
 export function viewQuery(view: JobsView | null): string {
   if (!view) return "";
   const q = new URLSearchParams({ jobs: "1" });
-  for (const k of ["role", "employer", "city", "near", "tab"] as const) if (view[k]) q.set(k, view[k]);
+  for (const k of ["role", "employer", "city", "near", "tab", "way"] as const) if (view[k]) q.set(k, view[k]);
   return `?${q}`;
 }
 

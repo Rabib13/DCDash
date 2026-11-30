@@ -31,23 +31,24 @@
   {
     "id": "hayward-aws-fund",
     "place": "Hayward",
-    "value": "a $100,000 AWS community fund, with grants of up to $10,000",
-    "quote": "created to give back to communities in which AWS has built and operates company infrastructure",
+    "value": "AWS InCommunities Fund: $100,000 for Hayward in 2023 and again in 2024, grants up to $10,000, for residents, groups and schools. No 2025 or 2026 round found.",
+    "quote": "$100,000 available to support local initiatives in Hayward through its InCommunities Fund",
     "url": "https://hayward-ca.gov/discover/news/nov23/aws-launches-100000-hayward-community-fund",
     "publisher": "City of Hayward",
     "published": "2023-11-02",
-    "status": "Applications closed in December 2023.",
-    "checked": "2026-11-27"
-  },
-  {
-    "id": "san-jose-reliability-fee",
-    "place": "San José",
-    "value": "a proposed one-time fee of $50,000 per megawatt for new data centers, to make up for their extra demand on the grid",
-    "quote": "a new energy reliability fee to make up for increased demand, at $50,000 per megawatt.",
-    "url": "https://sanjosespotlight.com/san-jose-planning-commission-recommends-data-center-standards/",
-    "publisher": "San José Spotlight",
-    "published": "2026-11-20",
-    "status": "Proposed. The City Council votes on Dec 8 and 15, 2026.",
-    "checked": "2026-11-27"
+    "status": "Past rounds only: 2023 and 2024. No 2025 or 2026 round found.",
+    "checked": "2026-11-29",
+    "quotes": [
+      "grants of up to $10,000",
+      "Hayward residents, community organizations and schools"
+    ],
+    "more": [
+      {
+        "publisher": "City of Hayward",
+        "url": "https://hayward-ca.gov/discover/news/oct24/aws-accepting-applications-grant-funding-through-its-hayward-community-fund",
+        "published": "2024-10-08",
+        "quote": "for the second consecutive year"
+      }
+    ]
   }
 ]

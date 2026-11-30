@@ -1,0 +1,113 @@
+[
+  {
+    "id": "hayward-moratorium-2026",
+    "city": "Hayward",
+    "status": "in_place",
+    "value": "Moratorium on new data centers, adopted October 2026; can last up to two years. Existing and approved sites are not named as affected.",
+    "quotes": [
+      "an immediate moratorium on consideration and approval of new data centers",
+      "it can remain in place for up to two years"
+    ],
+    "publisher": "City of Hayward",
+    "url": "https://www.hayward-ca.gov/discover/news/oct26/hayward-city-council-enacts-immediate-moratorium-new-data-centers",
+    "published": "2026-10-21",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "san-jose-pause-2026",
+    "city": "San Jose",
+    "status": "in_place",
+    "value": "Pause on data center approvals adopted Nov 17, 2026, covering 12 proposed projects, until new standards take effect.",
+    "quotes": [
+      "will pause all land use approvals for data centers as well as other large energy use projects"
+    ],
+    "publisher": "San José Spotlight",
+    "url": "https://sanjosespotlight.com/san-jose-enacts-temporary-data-center-moratorium/",
+    "published": "2026-11-17",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "san-jose-standard-1",
+    "city": "San Jose",
+    "status": "proposed",
+    "vote": "2026-12-08",
+    "value": "100% renewable energy",
+    "quotes": [
+      "100% renewable energy"
+    ],
+    "publisher": "San José Spotlight",
+    "url": "https://sanjosespotlight.com/san-jose-planning-commission-recommends-data-center-standards/",
+    "published": "2026-11-20",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "san-jose-standard-2",
+    "city": "San Jose",
+    "status": "proposed",
+    "vote": "2026-12-08",
+    "value": "Recycled water rather than drinking water to cool equipment",
+    "quotes": [
+      "recycled water rather than drinking water to cool equipment"
+    ],
+    "publisher": "San José Spotlight",
+    "url": "https://sanjosespotlight.com/san-jose-planning-commission-recommends-data-center-standards/",
+    "published": "2026-11-20",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "san-jose-standard-3",
+    "city": "San Jose",
+    "status": "proposed",
+    "vote": "2026-12-08",
+    "value": "Pay construction workers a prevailing wage",
+    "quotes": [
+      "pay construction workers a prevailing wage"
+    ],
+    "publisher": "San José Spotlight",
+    "url": "https://sanjosespotlight.com/san-jose-planning-commission-recommends-data-center-standards/",
+    "published": "2026-11-20",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "san-jose-standard-4",
+    "city": "San Jose",
+    "status": "proposed",
+    "vote": "2026-12-08",
+    "value": "A housing fee of $5.20 per square foot",
+    "quotes": [
+      "$5.20 per square foot"
+    ],
+    "publisher": "San José Spotlight",
+    "url": "https://sanjosespotlight.com/san-jose-planning-commission-recommends-data-center-standards/",
+    "published": "2026-11-20",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "san-jose-standard-5",
+    "city": "San Jose",
+    "status": "proposed",
+    "vote": "2026-12-08",
+    "value": "An energy reliability fee of $50,000 per megawatt, part reserved for the council district for 3 years",
+    "quotes": [
+      "a new energy reliability fee to make up for increased demand, at $50,000 per megawatt."
+    ],
+    "publisher": "San José Spotlight",
+    "url": "https://sanjosespotlight.com/san-jose-planning-commission-recommends-data-center-standards/",
+    "published": "2026-11-20",
+    "checked": "2026-11-29"
+  },
+  {
+    "id": "san-jose-standard-6",
+    "city": "San Jose",
+    "status": "proposed",
+    "vote": "2026-12-08",
+    "value": "City estimate: $3.4 to $6.8 million in annual revenue per data center",
+    "quotes": [
+      "$3.4 to $6.8 million in annual revenue"
+    ],
+    "publisher": "San José Spotlight",
+    "url": "https://sanjosespotlight.com/san-jose-planning-commission-recommends-data-center-standards/",
+    "published": "2026-11-20",
+    "checked": "2026-11-29"
+  }
+]

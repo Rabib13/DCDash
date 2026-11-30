@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JS module shared with the build script
-import { checkData, checkFeeds, checkLocalBenefits, checkPathways } from "../../scripts/check-data.mjs";
+import { checkData, checkFeeds, checkLocalBenefits, checkPathways, pathwayQuoteGaps } from "../../scripts/check-data.mjs";
 
 const valid = () => ({
   asOf: "2026-11-27",
@@ -39,8 +39,21 @@ describe("checkData", () => {
     expect(checkData(real)).toEqual([]);
   });
 
+  it("takes extra quotes on a fact only as a list of non-empty strings", () => {
+    const withQuotes = (quotes: unknown) => (d: Data) => ((d.sites[0].facts as Record<string, Record<string, unknown>>).operator.quotes = quotes);
+    expect(errorsFor(withQuotes(["Condition 80: …"]))).toEqual([]);
+    expect(errorsFor(withQuotes([""])).join()).toMatch(/quotes must be a list of quotes/);
+  });
+
+  it("needs a quote and a dollar amount for each line item of a benefits package", () => {
+    const withItems = (items: unknown) => (d: Data) => ((d.sites[0].facts as Record<string, Record<string, unknown>>).operator.items = items);
+    expect(errorsFor(withItems([{ label: "Park", amount: 200000, quote: "La Vista Park ($200,000)" }]))).toEqual([]);
+    expect(errorsFor(withItems([{ label: "Park", amount: 200000 }])).join()).toMatch(/item 1 needs a label, a dollar amount and a quote/);
+    expect(errorsFor(withItems([{ label: "Park", amount: "lots", quote: "q" }])).join()).toMatch(/item 1 needs a label, a dollar amount and a quote/);
+  });
+
   it("rejects a site with no AI evidence and no size", () => {
-    expect(errorsFor((d) => delete (d.sites[0].facts as Record<string, unknown>).ai_use).join()).toMatch(/over 20 MW, or tied to AI/);
+    expect(errorsFor((d) => delete (d.sites[0].facts as Record<string, unknown>).ai_use).join()).toMatch(/over 5 MW, or tied to AI/);
   });
 
   it("rejects a fact with no source", () => {
@@ -107,20 +120,29 @@ describe("which sites belong on the map", () => {
     (d.sites[0].facts as Record<string, unknown>).capacity_mw = { value: mw, sources: ["a"] };
   };
 
-  it("accepts a site over 20 MW with no AI evidence", () => {
-    expect(errorsFor(capacity(25))).toEqual([]);
+  // Rabib lowered the bar from 20 MW to 5 MW (Nov 29, 2026): the size itself must still come from a source.
+  it("accepts a site over 5 MW with no AI evidence, like a 6 MW or 12 MW site", () => {
+    expect(errorsFor(capacity(6))).toEqual([]);
+    expect(errorsFor(capacity(12))).toEqual([]);
   });
 
-  it("rejects a site of exactly 20 MW with no AI evidence, since the rule is more than 20", () => {
-    expect(errorsFor(capacity(20)).join()).toMatch(/over 20 MW/);
+  it("rejects a site of exactly 5 MW with no AI evidence, since the rule is more than 5", () => {
+    expect(errorsFor(capacity(5)).join()).toMatch(/over 5 MW/);
   });
 
   it("rejects a small site with no AI evidence", () => {
-    expect(errorsFor(capacity(5)).join()).toMatch(/over 20 MW/);
+    expect(errorsFor(capacity(2)).join()).toMatch(/over 5 MW/);
   });
 
   it("rejects a site with neither size nor AI evidence", () => {
-    expect(errorsFor(noAi).join()).toMatch(/over 20 MW/);
+    expect(errorsFor(noAi).join()).toMatch(/over 5 MW/);
+  });
+
+  it("rejects a size with no source", () => {
+    expect(errorsFor((d) => {
+      noAi(d);
+      (d.sites[0].facts as Record<string, unknown>).capacity_mw = { value: 12, sources: [] };
+    }).length).toBeGreaterThan(0);
   });
 
   it("keeps a small site when a source ties it to AI", () => {
@@ -254,6 +276,60 @@ describe("checkPathways", () => {
 
   it("checks extra links too", () => {
     expect(checkPathways([{ ...way(), more: [{ label: "Wages", url: "http://x.example" }] }]).join()).toMatch(/etasv: more links must be https/);
+  });
+  it("accepts the new kinds: pre-apprenticeships, company programs, certificates, veterans and workforce boards", () => {
+    for (const kind of ["pre-apprenticeship", "company", "certificate", "veterans", "workforce"]) expect(checkPathways([{ ...way(), kind }]), kind).toEqual([]);
+  });
+
+  it("takes 'no experience needed' only as true or false", () => {
+    expect(checkPathways([{ ...way(), noExperience: true }])).toEqual([]);
+    expect(checkPathways([{ ...way(), noExperience: "yes" }]).join()).toMatch(/noExperience must be true or false/);
+  });
+});
+
+// A date in "Open now" or a "Free" tag must come with the page's own words for it.
+describe("pathwayQuoteGaps", () => {
+  const base = { id: "x", name: "X", provider: "P", kind: "training", city: "San Jose", url: "https://x.example", quote: "q", checked: "2026-11-29" };
+  const real = () => JSON.parse(readFileSync(new URL("../../data/pathways.json", import.meta.url), "utf8"));
+
+  it("flags a dated status or a free tag with no quote of its own", () => {
+    expect(pathwayQuoteGaps([{ ...base, status: "Apply by Feb 8, 2027." }])).toEqual(["x: status gives a date but has no quote (fieldQuotes.status)"]);
+    expect(pathwayQuoteGaps([{ ...base, free: true }])).toEqual(["x: free has no quote (fieldQuotes.free)"]);
+    expect(pathwayQuoteGaps([{ ...base, status: "No 2027 dates posted yet." }])).toEqual([]);
+    expect(pathwayQuoteGaps([{ ...base, free: true, status: "Apply by Feb 8, 2027.", fieldQuotes: { free: "no-tuition", status: "Apply by February 8, 2027" } }])).toEqual([]);
+  });
+
+  it("Per Scholas now quotes its dates, its no-tuition promise and its hours", () => {
+    const ps = real().find((p: { id: string }) => p.id === "per-scholas-it");
+    expect(pathwayQuoteGaps([ps])).toEqual([]);
+    expect(ps.fieldQuotes.status).toBe("Next start February 22, 2027 · Apply by February 8, 2027");
+    expect(ps.who).toMatch(/40 hours a week/);
+    expect(ps.who).not.toMatch(/35 hours/);
+    expect(ps.paid).toBeUndefined();
+  });
+
+  it("every program now has its own words for its dates and its Free tag", () => {
+    expect(pathwayQuoteGaps(real())).toEqual([]);
+  });
+
+  it("fails the data check, not just warns, when a Free tag or an Open now date has no quote", () => {
+    expect(checkPathways([{ ...base, free: true }]).join()).toMatch(/x: free has no quote/);
+    expect(checkPathways([{ ...base, status: "Apply by Feb 8, 2027." }]).join()).toMatch(/x: status gives a date but has no quote/);
+  });
+
+  it("drops Free where the page never says it, and says who pays instead", () => {
+    const byId = (id: string) => real().find((p: { id: string }) => p.id === id);
+    for (const id of ["ibew-332", "etasv-residential", "sfjatc", "microsoft-mssa"]) expect(byId(id).free, id).not.toBe(true);
+    expect(byId("microsoft-mssa").costTag).toBe("Costs paid by Microsoft");
+    expect(byId("microsoft-mssa").fieldQuotes.cost).toBe("As of January 2021, Microsoft is fully funding MSSA program costs.");
+    expect(byId("microsoft-mssa").fieldQuotes.status).toMatch(/through November 30, 2026 at 5:00 PM Pacific Time/);
+    expect(byId("ibew-332").pay).toMatch(/\$40\.96/);
+    expect(byId("ibew-332").fieldQuotes.pay).toMatch(/\$40\.96 per hour/);
+    expect(byId("etasv-residential").fieldQuotes.cost).toMatch(/no fees for apprentice classes/);
+    expect(byId("ibew-302").note).toMatch(/2021.2022/);
+    expect(byId("ua-393").fieldQuotes.free).toBe("Our program is tuition free!");
+    expect(byId("goodwill-electrician").fieldQuotes.free).toMatch(/no-cost, 5-week/);
+    expect(byId("sf-citybuild").fieldQuotes.free).toMatch(/free hands-on training/);
   });
 });
 

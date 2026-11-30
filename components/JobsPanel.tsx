@@ -142,7 +142,7 @@ export default function JobsPanel({
         ))}
       </div>
       <div className="panel__body">
-        {ways && <WaysIn pathways={pathways as Pathway[]} />}
+        {ways && <WaysIn pathways={pathways as Pathway[]} initialKind={view.way as Pathway["kind"] | ""} />}
         {community && <Benefits onOpenSite={onOpenSite} />}
         {jobsTab && snap === undefined && <p className="muted">Loading open jobs…</p>}
         {jobsTab && snap === null && <p className="note">We couldn&apos;t load open jobs just now. Try again in a few minutes.</p>}

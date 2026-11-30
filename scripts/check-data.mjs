@@ -13,7 +13,7 @@ export const STAGES = new Set([
 ]);
 
 /** Sites larger than this go on the map even without AI evidence (Rabib, 2026-11-27). */
-export const MIN_MW = 20;
+export const MIN_MW = 5;
 
 /** Facts holding job counts stated in a site's filings. */
 export const JOB_COUNT_FACTS = new Set(["construction_jobs", "permanent_jobs"]);
@@ -50,7 +50,7 @@ export function checkFeeds(feeds) {
   return errors;
 }
 
-const PATHWAY_KINDS = new Set(["apprenticeship", "college", "training"]);
+const PATHWAY_KINDS = new Set(["apprenticeship", "pre-apprenticeship", "college", "training", "certificate", "company", "veterans", "workforce"]);
 
 /** Ways into data center work, in data/pathways.json: each from the program's own page, quoted and dated. */
 export function checkPathways(list) {
@@ -68,10 +68,24 @@ export function checkPathways(list) {
     if (typeof p.url !== "string" || !p.url.startsWith("https://")) errors.push(`${where}: url must be https`);
     if (!p.quote || typeof p.quote !== "string") errors.push(`${where}: needs a quote from its page`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.checked ?? "")) errors.push(`${where}: checked must be a date (YYYY-MM-DD)`);
+    if (p.noExperience !== undefined && typeof p.noExperience !== "boolean") errors.push(`${where}: noExperience must be true or false`);
     if ((p.more ?? []).some((m) => typeof m?.url !== "string" || !m.url.startsWith("https://"))) errors.push(`${where}: more links must be https`);
   }
+  errors.push(...pathwayQuoteGaps(list));
   if (!Array.isArray(list)) errors.push("pathways must be a list");
   return errors;
+}
+
+const DATED = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}, \d{4}\b/i;
+
+/** Programs whose date (shown in "Open now") or "Free" tag has no quote of its own from the program's page. */
+export function pathwayQuoteGaps(list) {
+  const gaps = [];
+  for (const p of Array.isArray(list) ? list : []) {
+    if (DATED.test(p.status ?? "") && !p.fieldQuotes?.status) gaps.push(`${p.id}: status gives a date but has no quote (fieldQuotes.status)`);
+    if (p.free === true && !p.fieldQuotes?.free) gaps.push(`${p.id}: free has no quote (fieldQuotes.free)`);
+  }
+  return gaps;
 }
 
 /** Citywide money and rules tied to data centers, in data/local-benefits.json: each quoted from a named source. */
@@ -89,8 +103,96 @@ export function checkLocalBenefits(list) {
     if (!b.publisher) errors.push(`${where}: needs a publisher`);
     if (typeof b.url !== "string" || !b.url.startsWith("https://")) errors.push(`${where}: url must be https`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b.checked ?? "")) errors.push(`${where}: checked must be a date (YYYY-MM-DD)`);
+    errors.push(...checkMore(where, b.more));
   }
   if (!Array.isArray(list)) errors.push("local benefits must be a list");
+  return errors;
+}
+
+/** Upcoming public votes: each needs a date, a city, its source's own words and an https link. */
+export function checkVotes(list) {
+  const errors = [];
+  const ids = new Set();
+  for (const [i, v] of (Array.isArray(list) ? list : []).entries()) {
+    const where = `vote ${v.id || `#${i}`}`;
+    if (!v.id) errors.push(`${where}: needs an id`);
+    if (ids.has(v.id)) errors.push(`${where}: listed twice`);
+    ids.add(v.id);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date ?? "")) errors.push(`${where}: date must be YYYY-MM-DD`);
+    if (!v.city || !v.body || !v.title) errors.push(`${where}: needs a city, body and title`);
+    if (!v.quote) errors.push(`${where}: needs a quote from its source`);
+    if (!v.publisher) errors.push(`${where}: needs a publisher`);
+    for (const key of ["url", "agendaUrl"]) {
+      if (key === "agendaUrl" && v[key] === undefined) continue;
+      if (typeof v[key] !== "string" || !v[key].startsWith("https://")) errors.push(`${where}: ${key} must be https`);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.checked ?? "")) errors.push(`${where}: checked must be a date (YYYY-MM-DD)`);
+    errors.push(...checkMore(where, v.also));
+  }
+  if (!Array.isArray(list)) errors.push("votes must be a list");
+  return errors;
+}
+
+/** Extra sources for one item: each needs a publisher, an https link, a published date and its own quote. */
+function checkMore(where, more) {
+  if (more === undefined) return [];
+  if (!Array.isArray(more)) return [`${where}: extra sources must be a list`];
+  return more.flatMap((m, i) => {
+    const e = [];
+    if (!m.publisher || !m.quote) e.push(`${where}: extra source #${i + 1} needs a publisher and a quote`);
+    if (typeof m.url !== "string" || !m.url.startsWith("https://")) e.push(`${where}: extra source #${i + 1} url must be https`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(m.published ?? "")) e.push(`${where}: extra source #${i + 1} needs a published date (YYYY-MM-DD)`);
+    return e;
+  });
+}
+
+/** A city's rules on data centers, in data/city-rules.json: in place, or proposed with the date of the vote. */
+export function checkCityRules(list) {
+  const errors = [];
+  const ids = new Set();
+  for (const [i, r] of (Array.isArray(list) ? list : []).entries()) {
+    const where = `city rule ${r.id || `#${i}`}`;
+    if (!r.id) errors.push(`${where}: needs an id`);
+    if (ids.has(r.id)) errors.push(`${where}: listed twice`);
+    ids.add(r.id);
+    if (!r.city || !r.value) errors.push(`${where}: needs a city and a value`);
+    if (!["in_place", "proposed"].includes(r.status)) errors.push(`${where}: status must be in_place or proposed`);
+    if (r.status === "proposed" && !/^\d{4}-\d{2}-\d{2}$/.test(r.vote ?? "")) errors.push(`${where}: a proposed rule needs the vote date (YYYY-MM-DD)`);
+    if (!Array.isArray(r.quotes) || r.quotes.length === 0 || r.quotes.some((q) => typeof q !== "string" || !q)) errors.push(`${where}: needs at least one quote from its source`);
+    if (!r.publisher) errors.push(`${where}: needs a publisher`);
+    if (typeof r.url !== "string" || !r.url.startsWith("https://")) errors.push(`${where}: url must be https`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.published ?? "")) errors.push(`${where}: published must be a date (YYYY-MM-DD)`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.checked ?? "")) errors.push(`${where}: checked must be a date (YYYY-MM-DD)`);
+  }
+  if (!Array.isArray(list)) errors.push("city rules must be a list");
+  return errors;
+}
+
+/** Region-wide facts, like a utility's rules for data centers: shown to visitors that utility serves. */
+export function checkRegionalFacts(list) {
+  const errors = [];
+  const ids = new Set();
+  for (const [i, f] of (Array.isArray(list) ? list : []).entries()) {
+    const where = `regional fact ${f.id || `#${i}`}`;
+    if (!f.id) errors.push(`${where}: needs an id`);
+    if (ids.has(f.id)) errors.push(`${where}: listed twice`);
+    ids.add(f.id);
+    if (!f.utility || !f.topic || !f.value) errors.push(`${where}: needs a utility, topic and value`);
+    if (!["PG&E", "SVP", "CA"].includes(f.utility)) errors.push(`${where}: utility must be PG&E, SVP or CA (all of California)`);
+    if (!["decided", "disputed", "not_decided"].includes(f.status)) errors.push(`${where}: status must be decided, disputed or not_decided`);
+    if (f.challenge) {
+      const c = f.challenge;
+      if (!c.value || !c.quote || !c.publisher) errors.push(`${where}: its challenge needs a value, quote and publisher`);
+      if (typeof c.url !== "string" || !c.url.startsWith("https://")) errors.push(`${where}: its challenge url must be https`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.published ?? "")) errors.push(`${where}: its challenge needs a published date (YYYY-MM-DD)`);
+    }
+    if (!Array.isArray(f.quotes) || f.quotes.length === 0 || f.quotes.some((q) => typeof q !== "string" || !q)) errors.push(`${where}: needs at least one quote from its source`);
+    if (!f.publisher) errors.push(`${where}: needs a publisher`);
+    if (typeof f.url !== "string" || !f.url.startsWith("https://")) errors.push(`${where}: url must be https`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.published ?? "")) errors.push(`${where}: published must be a date (YYYY-MM-DD)`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.checked ?? "")) errors.push(`${where}: checked must be a date (YYYY-MM-DD)`);
+  }
+  if (!Array.isArray(list)) errors.push("regional facts must be a list");
   return errors;
 }
 
@@ -148,6 +250,11 @@ export function checkData(data) {
         errors.push(`${where}.${name}: upTo must be a number above value`);
       // Job counts are plans in a filing: a number, in the filing's own words, from a dated document.
       if (JOB_COUNT_FACTS.has(name) && typeof fact.value !== "number") errors.push(`${where}.${name}: must be a number`);
+      if (fact.quotes !== undefined && (!Array.isArray(fact.quotes) || fact.quotes.some((q) => typeof q !== "string" || !q)))
+        errors.push(`${where}.${name}: quotes must be a list of quotes`);
+      // A package's line items, each in the document's own words with its dollar amount.
+      for (const [i, item] of (fact.items ?? []).entries())
+        if (!item?.label || typeof item.amount !== "number" || !item.quote) errors.push(`${where}.${name}: item ${i + 1} needs a label, a dollar amount and a quote`);
       if (QUOTED_FACTS.has(name)) {
         if (!fact.quote) errors.push(`${where}.${name}: needs a quote from the ${JOB_COUNT_FACTS.has(name) ? "filing" : "source"}`);
         for (const ref of fact.sources ?? [])
