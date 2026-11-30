@@ -3,7 +3,7 @@ import pathwaysData from "@/data/pathways.json";
 import votesData from "@/data/votes.json";
 import localBenefits from "@/data/local-benefits.json";
 import { dataset, onMap } from "@/lib/sites";
-import { anywhereWays, billFacts, businessItems, cityPoint, cityRulesFor, filingJobs, openNow, routeGroups, statusDate, coverageHere, pathwayWork, regionalFor, siteLine, waysFor, dealFor, dealSummary, pageGaps, sitesForPage, jobsFor, nearbySites, trainingFor, upcomingVotes, type Vote } from "@/lib/foryou";
+import { anywhereWays, billFacts, businessItems, nextStep, yourShare, cityPoint, cityRulesFor, filingJobs, openNow, routeGroups, statusDate, coverageHere, pathwayWork, regionalFor, siteLine, waysFor, dealFor, dealSummary, pageGaps, sitesForPage, jobsFor, nearbySites, trainingFor, upcomingVotes, type Vote } from "@/lib/foryou";
 import { EMPTY_PROFILE, type Profile } from "@/lib/profile";
 import type { Job } from "@/lib/jobfeeds";
 import type { Fact, Pathway } from "@/lib/types";
@@ -626,5 +626,56 @@ describe("SVY03A's $1.5M package, item by item", () => {
     const deal = dealFor(me({ radius: 5 }), SITES, localBenefits, dataset.sources);
     const items = businessItems(deal);
     expect(items.map((i) => i.quote).join(" | ")).toContain("Small Business Grant Program ($200,000) – Payment made to City of Hayward");
+  });
+});
+
+// "Your share": the answer to "what's in it for me?" in one line at the top of Your page.
+describe("yourShare", () => {
+  const base = { radius: 15 as Profile["radius"], city: "Hayward", jobs: { covered: true, count: 12 }, openNow: 2, sitesWithin: 4, benefits: 5, bill: "disputed" as const };
+  it("says it in one line, each part pointing at its section", () => {
+    const s = yourShare(base);
+    expect(s.lead).toBe("Within 15 mi:");
+    expect(s.parts.map((p) => p.text)).toEqual(["12 jobs you could apply for", "2 programs open now", "4 data centers", "5 documented benefits to Hayward", "Your bill: effect disputed"]);
+    expect(s.parts.map((p) => p.section)).toEqual(["jobs", "training", "nearby", "deal", "bill"]);
+  });
+
+  it("states zeros plainly", () => {
+    const s = yourShare({ ...base, jobs: { covered: true, count: 0 }, openNow: 0, sitesWithin: 0, benefits: 0, bill: "none" });
+    expect(s.parts.map((p) => p.text)).toEqual(["No open jobs that fit you", "No programs open now", "No data centers on our map", "No documented benefits yet", "Your bill: nothing on record"]);
+  });
+
+  it("is honest while jobs load and where we don't read local jobs", () => {
+    expect(yourShare({ ...base, jobs: null }).parts[0].text).toBe("Jobs loading…");
+    expect(yourShare({ ...base, jobs: { covered: false, count: 0 } }).parts[0].text).toBe("Local jobs not read here yet");
+  });
+
+  it("uses singular words for one, and 'In your state' for the whole state", () => {
+    const s = yourShare({ ...base, radius: "state", jobs: { covered: true, count: 1 }, openNow: 1, sitesWithin: 1, benefits: 1, bill: "not_decided" });
+    expect(s.lead).toBe("In your state:");
+    expect(s.parts.map((p) => p.text)).toEqual(["1 job you could apply for", "1 program open now", "1 data center", "1 documented benefit to Hayward", "Your bill: not decided yet"]);
+  });
+
+  it("describes the bill from the bill card", () => {
+    expect(yourShare({ ...base, bill: "decided" }).parts.at(-1)!.text).toBe("Your bill: see what's decided");
+  });
+});
+
+describe("nextStep for a program", () => {
+  const w = (status?: string) => ({ id: "x", name: "X", provider: "P", kind: "training" as const, city: "San Jose", url: "https://x.example", quote: "q", checked: "2026-11-29", status });
+  const nov29 = new Date("2026-11-29T20:00:00Z");
+  it("uses the program's own date when one is ahead", () => {
+    expect(nextStep(w("Next class starts Feb 22, 2027; apply by Feb 8, 2027."), nov29)).toBe("Apply by Feb 8");
+  });
+  it("uses the program's own words when it has no date", () => {
+    expect(nextStep(w("Not taking applications now; no date set for the next window."), nov29)).toBe("Not taking applications now; no date set for the next window.");
+  });
+  it("says so plainly when the page posts no dates", () => {
+    expect(nextStep(w(undefined), nov29)).toBe("No dates posted; check the program's page");
+  });
+  it("doesn't repeat a date that has passed", () => {
+    expect(nextStep(w("Apply by Feb 8, 2027."), new Date("2027-03-01T20:00:00Z"))).toBe("No dates posted; check the program's page");
+  });
+  it("gives every real program a next step", () => {
+    for (const p of pathwaysData as Pathway[]) expect(nextStep(p, nov29).length, p.id).toBeGreaterThan(0);
   });
 });

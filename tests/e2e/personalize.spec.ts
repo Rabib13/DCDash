@@ -677,3 +677,54 @@ test("Hayward's deal lists SVY03A's nine quoted payments", async ({ page }) => {
   await expect(pkg).toContainText("Gateway Marker Project: $300,000");
   await expect(mine).toContainText("nine payments totaling $1.5M (sum of the listed items)");
 });
+
+// "Your share" at the top, and a next step on every program and job.
+test.describe("Your share and next steps", () => {
+  const HAYWARD = { label: "Hayward, CA", city: "Hayward", state: "CA", lat: 37.668, lon: -122.081 };
+  const mine = (page: Page) => page.getByRole("complementary", { name: "Your page" });
+
+  test("Your share sums up the page in one line, before any section, each part linking to its section", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-11-29T12:00:00-08:00"));
+    await asVisitor(page, { cares: ["jobs"], place: HAYWARD, radius: 5 });
+    const errors = await visit(page);
+    const share = mine(page).locator(".your-share");
+    await expect(share).toContainText(/^Within 5 mi:/);
+    await expect(share).toContainText(/\d+ data centers?/);
+    await expect(share).toContainText(/documented benefits? to Hayward/);
+    await expect(share).toContainText("Your bill: effect disputed");
+    // It comes before the first section.
+    const before = await share.evaluate((el) => {
+      const first = el.parentElement!.querySelector(".foryou__section");
+      return first ? !!(el.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING) : false;
+    });
+    expect(before).toBe(true);
+    await share.getByRole("link", { name: "Your bill: effect disputed" }).click();
+    await expect(mine(page).getByRole("heading", { name: "Your electric bill" })).toBeInViewport();
+    expect(errors).toEqual([]);
+  });
+
+  test("zeros are said plainly", async ({ page }) => {
+    await asVisitor(page, { cares: ["jobs"], place: { label: "Vallejo, CA", city: "Vallejo", state: "CA", lat: 38.104, lon: -122.256 }, radius: 5 });
+    await visit(page);
+    await expect(mine(page).locator(".your-share")).toContainText("No data centers on our map");
+  });
+
+  test("every program shown has a next step, from its own page or 'No dates posted'", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-11-29T12:00:00-08:00"));
+    await asVisitor(page, { cares: ["training"], education: "hs", radius: 15 });
+    await visit(page);
+    const card = mine(page).locator(".foryou__section", { has: page.getByRole("heading", { name: "Ways in near you" }) });
+    const pre = card.locator(".route", { hasText: "Pre-apprenticeship" });
+    await pre.getByRole("button").click();
+    await expect(pre.locator("li", { hasText: "CityBuild Academy" }).locator(".next-step")).toHaveText("No dates posted; check the program's page");
+    for (const li of await card.locator(".pathways li").all()) await expect(li.locator(".next-step")).not.toBeEmpty();
+  });
+
+  test("every job shown says where to apply", async ({ page }) => {
+    await asVisitor(page, { cares: ["jobs"], place: HAYWARD, radius: 30 });
+    await visit(page);
+    const jobs = mine(page).locator(".joblist li");
+    await expect(jobs.first()).toBeVisible();
+    for (const li of await jobs.all()) await expect(li.locator(".next-step")).toContainText(/^Apply on .+'s site$/);
+  });
+});

@@ -553,3 +553,51 @@ export function routeGroups(p: Profile, pathways: Pathway[]): RouteGroup[] {
     })
     .slice(0, 4);
 }
+
+export type ShareInput = {
+  radius: Profile["radius"];
+  city: string;
+  /** null while jobs load. */
+  jobs: { covered: boolean; count: number } | null;
+  openNow: number;
+  sitesWithin: number;
+  benefits: number;
+  bill: "decided" | "disputed" | "not_decided" | "none";
+};
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * "Your share": the visitor's answer in one line, before any section. Each part names the section it sums up,
+ * so it can link there. Zeros are said plainly, never hidden.
+ */
+export function yourShare(s: ShareInput): { lead: string; parts: { text: string; section: ForYouSection }[] } {
+  const jobs = !s.jobs
+    ? "Jobs loading…"
+    : !s.jobs.covered
+      ? "Local jobs not read here yet"
+      : s.jobs.count
+        ? `${count(s.jobs.count, "job", "jobs")} you could apply for`
+        : "No open jobs that fit you";
+  const BILL = { decided: "see what's decided", disputed: "effect disputed", not_decided: "not decided yet", none: "nothing on record" };
+  return {
+    lead: s.radius === "state" ? "In your state:" : `Within ${s.radius} mi:`,
+    parts: [
+      { text: jobs, section: "jobs" },
+      { text: s.openNow ? `${count(s.openNow, "program", "programs")} open now` : "No programs open now", section: "training" },
+      { text: s.sitesWithin ? count(s.sitesWithin, "data center", "data centers") : "No data centers on our map", section: "nearby" },
+      { text: s.benefits ? `${count(s.benefits, "documented benefit", "documented benefits")} to ${s.city}` : "No documented benefits yet", section: "deal" },
+      { text: `Your bill: ${BILL[s.bill]}`, section: "bill" },
+    ],
+  };
+}
+
+/**
+ * The next thing to do about a program, in the program's own terms: its upcoming date, or its own status words,
+ * or a plain "No dates posted" when its page gives none (or only dates that have passed).
+ */
+export function nextStep(w: Pathway, now: Date = new Date()): string {
+  const d = statusDate(w.status);
+  if (d) return d.date >= now.toISOString().slice(0, 10) ? d.label : "No dates posted; check the program's page";
+  return w.status ?? "No dates posted; check the program's page";
+}

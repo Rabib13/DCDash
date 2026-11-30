@@ -6,7 +6,7 @@ import votesData from "@/data/votes.json";
 import regionalData from "@/data/regional-facts.json";
 import cityRulesData from "@/data/city-rules.json";
 import localBenefits from "@/data/local-benefits.json";
-import { anywhereWays, businessItems, coverageHere, openNow, routeGroups, waysFor, billFacts, cityRulesFor, filingJobs, type CityRule, type RegionalFact, type TakesOnItem, dealFor, dealSummary, jobsFor, pageGaps, siteLine, sitesForPage, upcomingVotes, type DealItem, type LocalBenefit, type Vote } from "@/lib/foryou";
+import { anywhereWays, businessItems, coverageHere, openNow, routeGroups, waysFor, billFacts, nextStep, yourShare, cityRulesFor, filingJobs, type CityRule, type RegionalFact, type TakesOnItem, dealFor, dealSummary, jobsFor, pageGaps, siteLine, sitesForPage, upcomingVotes, type DealItem, type LocalBenefit, type Vote } from "@/lib/foryou";
 import { LEVEL_LABEL } from "@/lib/jobtags";
 import type { JobsSnapshot } from "@/lib/jobfeeds";
 import { profileChips, sectionOrder, type ForYouSection, type Profile } from "@/lib/profile";
@@ -56,7 +56,7 @@ function WayItem({ item, where }: { item: Pathway; where: string }) {
         {item.costTag && <span className="tag tag--confirmed">{item.costTag}</span>}
       </span>
       {item.note && <span className="muted">{item.note}</span>}
-      {item.status && <span className="muted">{item.status}</span>}
+      <span className="next-step">{nextStep(item)}</span>
     </li>
   );
 }
@@ -181,12 +181,32 @@ export default function ForYou({
   const area = place.city === "Near you" ? "Your area" : `${place.city} area`;
   const national = (snap?.feeds ?? []).filter((f) => f.careersUrl).slice(0, 12);
 
+  const share = yourShare({
+    radius: profile.radius,
+    city: place.city === "Near you" ? "your area" : place.city,
+    jobs: jobs ? { covered: jobs.covered, count: jobs.matches.length } : null,
+    openNow: open.length,
+    sitesWithin: forPage.within ? near.length : 0,
+    // With no site in range, only benefits to the visitor's own city count as theirs.
+    benefits: forPage.within ? deal.gets.length : deal.gets.filter((g) => g.where === place.city).length,
+    bill: bill.disputed.length
+      ? "disputed"
+      : bill.notDecided.length
+        ? "not_decided"
+        : bill.decided.length || deal.takesOn.some((t) => (t.topic === "power" || t.topic === "rates") && t.status === "disclosed")
+          ? "decided"
+          : "none",
+  });
+  const goTo = (section: ForYouSection) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    document.getElementById(`foryou-${section}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
   const primary = order.primary.filter((s) => gaps.show[s]);
   const also = order.also.filter((s) => gaps.show[s]);
 
   const sections: Record<ForYouSection, () => React.ReactNode> = {
     jobs: () => (
-      <section key="jobs" className="foryou__section">
+      <section key="jobs" id={`foryou-jobs`} className="foryou__section">
         <h3>Jobs that fit you</h3>
         {filed.items.length > 0 && (
           <div className="filed-jobs">
@@ -238,6 +258,7 @@ export default function ForYou({
                         {job.employer} · {job.city} · {miles(m)}
                       </span>
                       <span className={`level level--${level}`}>{LEVEL_LABEL[level]}</span>
+                      <span className="next-step">Apply on {job.employer}&apos;s site</span>
                     </li>
                   ))}
                 </ul>
@@ -256,6 +277,7 @@ export default function ForYou({
                     {job.employer} · {job.city} · {miles(m)}
                   </span>
                   <span className={`level level--${level}`}>{LEVEL_LABEL[level]}</span>
+                  <span className="next-step">Apply on {job.employer}&apos;s site</span>
                 </li>
               ))}
             </ul>
@@ -270,7 +292,7 @@ export default function ForYou({
       </section>
     ),
     training: () => (
-      <section key="training" className="foryou__section">
+      <section key="training" id={`foryou-training`} className="foryou__section">
         <h3>Ways in near you</h3>
         {open.length > 0 && (
           <div className="ways-open">
@@ -353,7 +375,7 @@ export default function ForYou({
       const power = deal.takesOn.find((t) => t.topic === "power")!;
       const rates = deal.takesOn.find((t) => t.topic === "rates")!;
       return (
-        <section key="bill" className="foryou__section">
+        <section key="bill" id={`foryou-bill`} className="foryou__section">
           <h3>Your electric bill</h3>
           {whose && <p className="muted">{whose}</p>}
           {(
@@ -392,7 +414,7 @@ export default function ForYou({
       const backup = deal.takesOn.find((t) => t.topic === "backup")!;
       const water = deal.takesOn.find((t) => t.topic === "water")!;
       return (
-        <section key="environment" className="foryou__section">
+        <section key="environment" id={`foryou-environment`} className="foryou__section">
           <h3>Water and environment</h3>
           {whose && <p className="muted">{whose}</p>}
           {[water, backup]
@@ -411,7 +433,7 @@ export default function ForYou({
       );
     },
     nearby: () => (
-      <section key="nearby" className="foryou__section">
+      <section key="nearby" id={`foryou-nearby`} className="foryou__section">
         <h3>Data centers near you</h3>
         {whose && <p className="muted">No data centers on our map within your distance. {whose}:</p>}
         {near.length > 0 && (
@@ -432,7 +454,7 @@ export default function ForYou({
       </section>
     ),
     deal: () => (
-      <section key="deal" className="foryou__section">
+      <section key="deal" id={`foryou-deal`} className="foryou__section">
         <h3>{area}&apos;s deal</h3>
         {coverage.level === "early" && deal.sites.length === 0 ? (
           <p className="note">We haven&apos;t researched what data centers near you have promised or cost your community yet. Your area is on the list.</p>
@@ -469,7 +491,7 @@ export default function ForYou({
       </section>
     ),
     say: () => (
-      <section key="say" className="foryou__section">
+      <section key="say" id={`foryou-say`} className="foryou__section">
         <h3>Have your say</h3>
         {votes.length === 0 ? (
           <p className="note">No upcoming votes on data centers near you that we know of.</p>
@@ -512,7 +534,7 @@ export default function ForYou({
     business: () => {
       const items = business;
       return (
-        <section key="business" className="foryou__section">
+        <section key="business" id={`foryou-business`} className="foryou__section">
           <h3>For local businesses</h3>
           {items.length === 0 ? (
             <p className="note">No small business grants or contracts tied to data centers near you are on record yet.</p>
@@ -642,6 +664,21 @@ export default function ForYou({
             </div>
             <p className={`coverage coverage--${coverage.level}`}>
               <strong>{coverage.label}</strong> <span>{coverage.detail}</span>
+            </p>
+            <p className="your-share">
+              <strong>{share.lead}</strong>{" "}
+              {share.parts.map((part, i) => (
+                <span key={part.section}>
+                  {i > 0 && " · "}
+                  {gaps.show[part.section] ? (
+                    <a href={`#foryou-${part.section}`} onClick={goTo(part.section)}>
+                      {part.text}
+                    </a>
+                  ) : (
+                    part.text
+                  )}
+                </span>
+              ))}
             </p>
             {primary.map((s) => sections[s]())}
             {primary.length > 0 && also.length > 0 && <h2 className="foryou__also">Also near you</h2>}
